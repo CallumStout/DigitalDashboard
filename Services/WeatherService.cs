@@ -25,7 +25,7 @@ public class WeatherService : IWeatherService
     {
         var weatherUrl = string.Create(CultureInfo.InvariantCulture,
             $"https://api.open-meteo.com/v1/forecast?latitude={location.Latitude}&longitude={location.Longitude}")
-            + "&current=temperature_2m,weather_code,relative_humidity_2m,wind_speed_10m,wind_direction_10m,is_day&temperature_unit=celsius&wind_speed_unit=mph&hourly=temperature_2m,weather_code,is_day,uv_index&daily=temperature_2m_max&timezone=auto&forecast_days=2";
+            + "&current=temperature_2m,weather_code,relative_humidity_2m,wind_speed_10m,wind_direction_10m,is_day&temperature_unit=celsius&wind_speed_unit=mph&hourly=temperature_2m,weather_code,is_day,uv_index,precipitation_probability&daily=temperature_2m_max&timezone=auto&forecast_days=2";
 
         var response = await _httpClient.GetFromJsonAsync<WeatherResponse>(weatherUrl, cancellationToken);
 
@@ -55,7 +55,8 @@ public class WeatherService : IWeatherService
                 item.time.ToString("HH:mm", CultureInfo.InvariantCulture),
                 hourly!.Temperature.ElementAtOrDefault(item.index) is double temperature ? $"{temperature:0}°" : "–",
                 GetIcon(hourly!.Code.ElementAtOrDefault(item.index), hourly.IsDay.ElementAtOrDefault(item.index)),
-                GetDescription(hourly.Code.ElementAtOrDefault(item.index)))).ToArray()
+                GetDescription(hourly.Code.ElementAtOrDefault(item.index)),
+                hourly.PrecipitationProbability.ElementAtOrDefault(item.index))).ToArray()
         };
     }
 
@@ -108,6 +109,7 @@ public class WeatherService : IWeatherService
         [JsonPropertyName("weather_code")] public int?[] Code { get; init; } = [];
         [JsonPropertyName("is_day")] public int?[] IsDay { get; init; } = [];
         [JsonPropertyName("uv_index")] public double?[] Uv { get; init; } = [];
+        [JsonPropertyName("precipitation_probability")] public int?[] PrecipitationProbability { get; init; } = [];
     }
 
     private class DailyWeather

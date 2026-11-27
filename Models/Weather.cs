@@ -17,4 +17,7 @@ public class Weather
     public IReadOnlyList<WeatherForecast> Forecast { get; init; } = [];
 }
 
-public record WeatherForecast(string Time, string Temperature, MaterialIconKind Icon, string Description);
+public record WeatherForecast(string Time, string Temperature, MaterialIconKind Icon, string Description, int? PrecipitationProbability = null)
+{
+    public string PrecipitationChance => PrecipitationProbability is int probability ? $"{probability}%" : "–";
+}

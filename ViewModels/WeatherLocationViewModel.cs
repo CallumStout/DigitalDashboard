@@ -17,7 +17,11 @@ public partial class WeatherLocationViewModel : ViewModelBase
     [ObservableProperty] private string _humidity = "–";
     [ObservableProperty] private string _wind = "–";
     [ObservableProperty] private string _uv = "–";
-    [ObservableProperty] private IReadOnlyList<WeatherForecast> _forecast = [];
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasForecast))]
+    private IReadOnlyList<WeatherForecast> _forecast = [];
+
+    public bool HasForecast => Forecast.Count > 0;
 
     public WeatherLocationViewModel(WeatherLocation location) => Location = location;
 
