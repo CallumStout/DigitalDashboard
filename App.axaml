@@ -8,7 +8,6 @@
     <Application.Resources>
         <!-- Shared Nocturne palette: cyan, amber and mint on neutral charcoal. -->
         <SolidColorBrush x:Key="CanvasBrush" Color="#0B0F17"/>
-        <SolidColorBrush x:Key="SidebarBrush" Color="#14181F"/>
         <SolidColorBrush x:Key="CardBrush" Color="#1D2129"/>
         <SolidColorBrush x:Key="ControlBrush" Color="#252A33"/>
         <SolidColorBrush x:Key="ControlHoverBrush" Color="#303640"/>
@@ -21,11 +20,6 @@
         <SolidColorBrush x:Key="SecondaryBrush" Color="#FFB020"/>
         <SolidColorBrush x:Key="TertiaryBrush" Color="#00E599"/>
         <SolidColorBrush x:Key="TertiaryPressedBrush" Color="#00B87A"/>
-        <SolidColorBrush x:Key="TertiaryDimBrush" Color="#006B4A"/>
-        <Color x:Key="ArtworkShadeTop">#B00B0F17</Color>
-        <Color x:Key="ArtworkShadeMiddle">#200B0F17</Color>
-        <Color x:Key="ArtworkShadeLower">#A00B0F17</Color>
-        <Color x:Key="ArtworkShadeBottom">#F00B0F17</Color>
     </Application.Resources>
 
     <Application.DataTemplates>

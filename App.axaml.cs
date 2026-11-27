@@ -60,11 +60,13 @@ namespace DigitalDashboard
 
                 var serviceProvider = services.BuildServiceProvider();
 
-                desktop.MainWindow = new MainWindow
+                var mainWindow = new MainWindow
                 {
                     DataContext =
                         serviceProvider.GetRequiredService<ClockViewModel>()
                 };
+                mainWindow.ApplyPreviewArguments(desktop.Args);
+                desktop.MainWindow = mainWindow;
 
                 desktop.Exit += (_, _) =>
                 {

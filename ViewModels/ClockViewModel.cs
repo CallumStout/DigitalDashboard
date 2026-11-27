@@ -41,6 +41,9 @@ public partial class ClockViewModel : ViewModelBase, IDisposable
     private string _time = string.Empty;
 
     [ObservableProperty]
+    private string _seconds = string.Empty;
+
+    [ObservableProperty]
     private string _date = string.Empty;
 
     [ObservableProperty]
@@ -147,7 +150,8 @@ public partial class ClockViewModel : ViewModelBase, IDisposable
     {
         var now = _clockService.GetCurrentTime();
 
-        Time = now.ToString("HH:mm:ss");
+        Time = now.ToString("HH:mm");
+        Seconds = now.ToString("ss");
         Date = now.ToString("dddd, dd MMMM");
     }
 

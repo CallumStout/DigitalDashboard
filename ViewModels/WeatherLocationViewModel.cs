@@ -13,6 +13,7 @@ public partial class WeatherLocationViewModel : ViewModelBase
     [ObservableProperty] private string _temperature = "--";
     [ObservableProperty] private string _description = "Loading weather…";
     [ObservableProperty] private MaterialIconKind _icon = MaterialIconKind.Minus;
+    [ObservableProperty] private bool _isDaylight;
     [ObservableProperty] private string _humidity = "–";
     [ObservableProperty] private string _wind = "–";
     [ObservableProperty] private string _uv = "–";
@@ -25,6 +26,7 @@ public partial class WeatherLocationViewModel : ViewModelBase
         Temperature = $"{weather.Temperature:0}";
         Description = weather.Description + (weather.High is double high ? $" · High {high:0}°" : "");
         Icon = weather.Icon;
+        IsDaylight = weather.IsDaylight;
         Humidity = weather.Humidity is double humidity ? $"{humidity:0}%" : "–";
         string[] directions = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
         var direction = weather.WindDirection is double degrees
@@ -39,6 +41,7 @@ public partial class WeatherLocationViewModel : ViewModelBase
         Temperature = "--";
         Description = "Weather unavailable";
         Icon = MaterialIconKind.Minus;
+        IsDaylight = false;
         Humidity = Wind = Uv = "–";
         Forecast = [];
     }

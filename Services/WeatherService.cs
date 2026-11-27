@@ -45,6 +45,7 @@ public class WeatherService : IWeatherService
             Temperature = response.Current.Temperature,
             Description = GetDescription(response.Current.WeatherCode),
             Icon = GetIcon(response.Current.WeatherCode, response.Current.IsDay),
+            IsDaylight = response.Current.IsDay == 1,
             Humidity = response.Current.Humidity,
             WindSpeed = response.Current.WindSpeed,
             WindDirection = response.Current.WindDirection,

@@ -50,29 +50,65 @@
             <Setter Property="Background" Value="{DynamicResource ControlBrush}"/>
             <Setter Property="Foreground" Value="{DynamicResource MutedTextBrush}"/>
         </Style>
+        <Style Selector="TextBlock.sectionTitle">
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="FontSize" Value="16"/>
+        </Style>
+        <Style Selector="Border.overviewCard">
+            <Setter Property="Background" Value="#1A2438"/>
+            <Setter Property="BorderBrush" Value="#35455F"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="15"/>
+        </Style>
         <Style Selector="Button.nav">
             <Setter Property="HorizontalAlignment" Value="Stretch"/>
             <Setter Property="HorizontalContentAlignment" Value="Left"/>
-            <Setter Property="Padding" Value="8,0"/>
+            <Setter Property="Padding" Value="6,0"/>
             <Setter Property="Background" Value="Transparent"/>
-            <Setter Property="FontSize" Value="16"/>
+            <Setter Property="Foreground" Value="#BBC9DC"/>
+        </Style>
+        <Style Selector="Button.nav TextBlock">
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
         </Style>
         <Style Selector="Button.nav.active">
-            <Setter Property="Background" Value="{DynamicResource PrimaryBrush}"/>
-            <Setter Property="Foreground" Value="{DynamicResource CanvasBrush}"/>
-            <Setter Property="FontWeight" Value="Bold"/>
-        </Style>
-        <Style Selector="Button.nav.active /template/ ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource PrimaryBrush}"/>
-            <Setter Property="Foreground" Value="{DynamicResource CanvasBrush}"/>
+            <Setter Property="Foreground" Value="#D8E5FF"/>
+            <Setter Property="Background" Value="#263B5D"/>
+            <Setter Property="BorderBrush" Value="#536E9D"/>
+            <Setter Property="BorderThickness" Value="1"/>
         </Style>
         <Style Selector="Button.nav.active:pointerover /template/ ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource PrimarySoftBrush}"/>
-            <Setter Property="Foreground" Value="{DynamicResource CanvasBrush}"/>
+            <Setter Property="Background" Value="#334E77"/>
         </Style>
         <Style Selector="Button.nav.active:pressed /template/ ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource PrimaryPressedBrush}"/>
-            <Setter Property="Foreground" Value="{DynamicResource CanvasBrush}"/>
+            <Setter Property="Background" Value="#3D5C89"/>
+        </Style>
+        <Style Selector="Button.skyControl, Button.lightPower">
+            <Setter Property="Background" Value="#293A54"/>
+            <Setter Property="BorderBrush" Value="#425878"/>
+            <Setter Property="BorderThickness" Value="1"/>
+        </Style>
+        <Style Selector="Button.skyControl:pointerover /template/ ContentPresenter, Button.lightPower:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="#364D6D"/>
+        </Style>
+        <Style Selector="Button.skyControl:pressed /template/ ContentPresenter, Button.lightPower:pressed /template/ ContentPresenter">
+            <Setter Property="Background" Value="#415B81"/>
+        </Style>
+        <Style Selector="TextBlock.lightStatus">
+            <Setter Property="Foreground" Value="#C6D3E8"/>
+        </Style>
+        <Style Selector="Button.lightPower.powerOn">
+            <Setter Property="Background" Value="#483629"/>
+            <Setter Property="BorderBrush" Value="#9C764D"/>
+        </Style>
+        <Style Selector="Button.lightPower.powerOn:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="#58412E"/>
+        </Style>
+        <Style Selector="Button.lightPower.powerOn:pressed /template/ ContentPresenter">
+            <Setter Property="Background" Value="#654831"/>
+        </Style>
+        <Style Selector="Button.lightPower.powerOn TextBlock.lightStatus">
+            <Setter Property="Foreground" Value="#FFD49A"/>
         </Style>
         <!-- Touch drivers may leave the pointer hovering after release. Keep
              transport colours stable in that state; only a held press darkens. -->
@@ -97,160 +133,214 @@
             <Setter Property="Foreground" Value="{DynamicResource CanvasBrush}"/>
         </Style>
     </UserControl.Styles>
-    <Grid Background="{DynamicResource CanvasBrush}" RowDefinitions="36,*">
-        <Grid ColumnDefinitions="*,Auto" Margin="14,0">
-            <TextBlock Text="DIGITAL HOME" FontSize="14" FontWeight="Bold" VerticalAlignment="Center" Foreground="{DynamicResource PrimarySoftBrush}"/>
-            <TextBlock Grid.Column="1" Text="HOME OVERVIEW" Classes="label" VerticalAlignment="Center"/>
-        </Grid>
+    <Grid Background="#101727" RowDefinitions="36,*">
+        <TextBlock Text="Digital Home" FontSize="14" FontWeight="SemiBold" Foreground="#C8D7EE"
+                   VerticalAlignment="Center" Margin="14,0"/>
         <Grid Grid.Row="1" ColumnDefinitions="104,*">
-            <Border Background="{DynamicResource SidebarBrush}" Padding="6,8">
+            <Border Background="#161F30" BorderBrush="#293750" BorderThickness="0,0,1,0" Padding="6,6">
                 <Grid RowDefinitions="*,Auto">
-                    <StackPanel Spacing="8">
-                        <Button x:Name="OverviewButton" Classes="nav active" Content="Overview" Click="Navigate" Tag="Overview"/>
-                        <Button Classes="nav" Content="Media" Click="Navigate" Tag="Media"/>
-                        <Button Classes="nav" Content="Climate" Click="Navigate" Tag="Climate"/>
-                        <Button Classes="nav" Content="Plugs" Click="Navigate" Tag="Plugs"/>
-                        <Button Classes="nav" Content="Security" Click="Navigate" Tag="Security"/>
+                    <StackPanel Spacing="5">
+                        <Button Classes="nav active" Click="Navigate" Tag="Overview" AutomationProperties.Name="Overview">
+                            <StackPanel Orientation="Horizontal" Spacing="5">
+                                <icons:MaterialIcon Kind="HomeOutline" Width="17" Height="17"/>
+                                <TextBlock Text="Overview"/>
+                            </StackPanel>
+                        </Button>
+                        <Button Classes="nav" Click="Navigate" Tag="Media" AutomationProperties.Name="Media">
+                            <StackPanel Orientation="Horizontal" Spacing="5">
+                                <icons:MaterialIcon Kind="MusicNote" Width="17" Height="17"/>
+                                <TextBlock Text="Media"/>
+                            </StackPanel>
+                        </Button>
+                        <Button Classes="nav" Click="Navigate" Tag="Climate" AutomationProperties.Name="Climate">
+                            <StackPanel Orientation="Horizontal" Spacing="5">
+                                <icons:MaterialIcon Kind="Thermometer" Width="17" Height="17"/>
+                                <TextBlock Text="Climate"/>
+                            </StackPanel>
+                        </Button>
+                        <Button Classes="nav" Click="Navigate" Tag="Plugs" AutomationProperties.Name="Plugs">
+                            <StackPanel Orientation="Horizontal" Spacing="5">
+                                <icons:MaterialIcon Kind="PowerPlugOutline" Width="17" Height="17"/>
+                                <TextBlock Text="Plugs"/>
+                            </StackPanel>
+                        </Button>
+                        <Button Classes="nav" Click="Navigate" Tag="Security" AutomationProperties.Name="Security">
+                            <StackPanel Orientation="Horizontal" Spacing="5">
+                                <icons:MaterialIcon Kind="ShieldOutline" Width="17" Height="17"/>
+                                <TextBlock Text="Security"/>
+                            </StackPanel>
+                        </Button>
                     </StackPanel>
-                    <StackPanel Grid.Row="1" Margin="0,0,0,8">
-                        <TextBlock Text="Night mode" Classes="label" FontSize="12" TextAlignment="Center"/>
+                    <StackPanel Grid.Row="1" Margin="0,0,0,4">
+                        <TextBlock Text="Night mode" Classes="muted" FontSize="12" TextAlignment="Center"/>
                         <ToggleSwitch IsChecked="{Binding IsNightMode, Mode=TwoWay}"
                                       OnContent="" OffContent=""
                                       AutomationProperties.Name="Night mode"
                                       HorizontalAlignment="Center"
-                                      MinHeight="44"
-                                      Margin="0,0,0,8"/>
-                        <TextBlock Text="YOUR HOME&#10;AT A GLANCE" Classes="label" FontSize="12" TextAlignment="Center"/>
+                                      MinHeight="48"/>
                     </StackPanel>
                 </Grid>
             </Border>
-            <Grid x:Name="OverviewPanel" Grid.Column="1" ColumnDefinitions="*,*,*" Margin="8,0,8,8">
-                <!-- Each column fits the 800 x 480 baseline without scaling touch targets. -->
-                <Grid RowDefinitions="126,*" Margin="0,0,4,0">
-                    <Border Classes="card">
-                        <StackPanel Spacing="4">
-                            <TextBlock Text="WELCOME HOME" Classes="label" Foreground="{DynamicResource TertiaryBrush}"/>
-                            <Viewbox Stretch="Uniform" StretchDirection="DownOnly" HorizontalAlignment="Left">
-                                <TextBlock Text="{Binding Time}" FontSize="44" FontWeight="Bold"/>
-                            </Viewbox>
-                            <TextBlock Text="{Binding Date}" Classes="muted" TextWrapping="Wrap"/>
-                        </StackPanel>
-                    </Border>
-                    <Border Grid.Row="1" Classes="card" Margin="0,8,0,0">
-                        <Grid RowDefinitions="Auto,*">
-                            <TextBlock Text="UPCOMING AGENDA" Classes="label" Margin="0,0,0,10"/>
+            <Grid x:Name="OverviewPanel" Grid.Column="1" RowDefinitions="1.47*,*" RowSpacing="10" Margin="10,0,12,12">
+                <Border CornerRadius="20" BorderBrush="#385477" BorderThickness="1" ClipToBounds="True">
+                    <Grid>
+                        <Grid.Background>
+                            <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
+                                <GradientStop Color="#101C37" Offset="0"/>
+                                <GradientStop Color="#142946" Offset="0.6"/>
+                                <GradientStop Color="#253754" Offset="1"/>
+                            </LinearGradientBrush>
+                        </Grid.Background>
+                        <Border IsHitTestVisible="False" IsVisible="{Binding !IsNightMode}">
+                            <Border.Background>
+                                <RadialGradientBrush Center="22%,100%" GradientOrigin="22%,100%" RadiusX="76%" RadiusY="105%">
+                                    <GradientStop Color="#79515D" Offset="0"/>
+                                    <GradientStop Color="#3F4266" Offset="0.37"/>
+                                    <GradientStop Color="#003F4266" Offset="1"/>
+                                </RadialGradientBrush>
+                            </Border.Background>
+                        </Border>
+                        <Border IsHitTestVisible="False" IsVisible="{Binding SelectedWeatherLocation.IsDaylight, FallbackValue=False}">
+                            <Border.Background>
+                                <RadialGradientBrush Center="98%,4%" GradientOrigin="98%,4%" RadiusX="70%" RadiusY="115%">
+                                    <GradientStop Color="#AA39718A" Offset="0"/>
+                                    <GradientStop Color="#0039718A" Offset="1"/>
+                                </RadialGradientBrush>
+                            </Border.Background>
+                        </Border>
+                        <Grid ColumnDefinitions="0.95*,1.05*" Margin="16,10">
+                            <Grid RowDefinitions="*,Auto" Margin="8,4,16,7">
+                                <StackPanel VerticalAlignment="Center" Spacing="3">
+                                    <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left">
+                                        <StackPanel Orientation="Horizontal" Spacing="7">
+                                            <TextBlock Text="{Binding Time}" FontSize="86" FontWeight="SemiBold" LetterSpacing="-4" Foreground="#F6F4FF"/>
+                                            <TextBlock Text="{Binding Seconds}" FontSize="23" FontWeight="Medium" Foreground="#BAC8E2"
+                                                       VerticalAlignment="Bottom" Margin="0,0,3,16"/>
+                                        </StackPanel>
+                                    </Viewbox>
+                                    <TextBlock Text="{Binding Date}" FontSize="18" FontWeight="Medium" Foreground="#E0E8FA" TextWrapping="Wrap"/>
+                                </StackPanel>
+                                <Border Grid.Row="1" Height="2" CornerRadius="1">
+                                    <Border.Background>
+                                        <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,0%">
+                                            <GradientStop Color="#F2AC89" Offset="0"/>
+                                            <GradientStop Color="#8B9EDB" Offset="0.53"/>
+                                            <GradientStop Color="#008B9EDB" Offset="1"/>
+                                        </LinearGradientBrush>
+                                    </Border.Background>
+                                </Border>
+                            </Grid>
+                            <Border Grid.Column="1" CornerRadius="14" Background="#64111F36" BorderBrush="#435A7A" BorderThickness="1" Padding="12,3,12,8">
+                                <Grid RowDefinitions="48,*">
+                                    <Grid ColumnDefinitions="*,Auto">
+                                        <StackPanel VerticalAlignment="Center" Spacing="1">
+                                            <TextBlock Text="{Binding SelectedWeatherLocation.Name, FallbackValue=Weather}" Classes="sectionTitle" TextTrimming="CharacterEllipsis"/>
+                                            <TextBlock Text="{Binding WeatherLocationPosition}" FontSize="12" Classes="muted"
+                                                       IsVisible="{Binding HasMultipleWeatherLocations}"/>
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" Margin="6,0,0,0"
+                                                    IsVisible="{Binding HasMultipleWeatherLocations}">
+                                            <Button Classes="skyControl" Padding="0" Command="{Binding PreviousWeatherLocationCommand}"
+                                                    AutomationProperties.Name="Previous weather location">
+                                                <icons:MaterialIcon Kind="ChevronLeft" Width="24" Height="24"/>
+                                            </Button>
+                                            <Button Classes="skyControl" Padding="0" Command="{Binding NextWeatherLocationCommand}"
+                                                    AutomationProperties.Name="Next weather location">
+                                                <icons:MaterialIcon Kind="ChevronRight" Width="24" Height="24"/>
+                                            </Button>
+                                        </StackPanel>
+                                    </Grid>
+                                    <TextBlock Grid.Row="1" Text="No weather location configured" Classes="muted"
+                                               TextWrapping="Wrap" IsVisible="{Binding HasNoWeatherLocations}"/>
+                                    <ScrollViewer x:Name="WeatherScroller" Grid.Row="1" Background="Transparent" IsScrollInertiaEnabled="True"
+                                                  VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled"
+                                                  IsVisible="{Binding !HasNoWeatherLocations}">
+                                        <ContentControl Content="{Binding SelectedWeatherLocation}">
+                                            <ContentControl.ContentTemplate>
+                                                <DataTemplate x:DataType="vm:WeatherLocationViewModel">
+                                                    <StackPanel Spacing="4">
+                                                        <Grid ColumnDefinitions="Auto,*,48" ColumnSpacing="9" MinHeight="52">
+                                                            <TextBlock Text="{Binding Temperature, StringFormat='{}{0}°'}" FontSize="45"
+                                                                       FontWeight="SemiBold" LetterSpacing="-2" VerticalAlignment="Center"
+                                                                       AutomationProperties.Name="{Binding Temperature, StringFormat='{}{0} degrees Celsius'}"/>
+                                                            <TextBlock Grid.Column="1" Text="{Binding Description}" FontSize="14" Foreground="#D8E4F4"
+                                                                       TextWrapping="Wrap" VerticalAlignment="Center"/>
+                                                            <icons:MaterialIcon Grid.Column="2" Kind="{Binding Icon}" Foreground="#FFD49A"
+                                                                                Width="43" Height="43" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                        </Grid>
+                                                        <Border BorderBrush="#4D6483" BorderThickness="0,1,0,1" Padding="0,5">
+                                                            <Grid ColumnDefinitions="*,*,1.4*">
+                                                                <TextBlock Text="{Binding Humidity, StringFormat='Humidity {0}'}" FontSize="12" Classes="muted"/>
+                                                                <TextBlock Grid.Column="1" Text="{Binding Uv, StringFormat='UV {0}'}" FontSize="12" Classes="muted" TextAlignment="Center"/>
+                                                                <TextBlock Grid.Column="2" Text="{Binding Wind, StringFormat='Wind {0}'}" FontSize="12" Classes="muted" TextAlignment="Right"/>
+                                                            </Grid>
+                                                        </Border>
+                                                        <TextBlock Text="Next 12 hours" FontSize="12" FontWeight="SemiBold" Foreground="#C9D7EB"/>
+                                                        <ItemsControl ItemsSource="{Binding Forecast}">
+                                                            <ItemsControl.ItemsPanel>
+                                                                <ItemsPanelTemplate><UniformGrid Columns="4"/></ItemsPanelTemplate>
+                                                            </ItemsControl.ItemsPanel>
+                                                            <ItemsControl.ItemTemplate>
+                                                                <DataTemplate x:DataType="models:WeatherForecast">
+                                                                    <Border Background="#50263952" CornerRadius="6" Margin="0,0,4,0" Padding="3"
+                                                                            ToolTip.Tip="{Binding Description}">
+                                                                        <StackPanel HorizontalAlignment="Center" Spacing="1">
+                                                                            <TextBlock Text="{Binding Time}" FontSize="12" Classes="muted" TextAlignment="Center"/>
+                                                                            <icons:MaterialIcon Kind="{Binding Icon}" Width="18" Height="18"
+                                                                                                HorizontalAlignment="Center" Foreground="#FFD49A"/>
+                                                                            <TextBlock Text="{Binding Temperature}" FontSize="14" FontWeight="SemiBold" TextAlignment="Center"/>
+                                                                        </StackPanel>
+                                                                    </Border>
+                                                                </DataTemplate>
+                                                            </ItemsControl.ItemTemplate>
+                                                        </ItemsControl>
+                                                    </StackPanel>
+                                                </DataTemplate>
+                                            </ContentControl.ContentTemplate>
+                                        </ContentControl>
+                                    </ScrollViewer>
+                                </Grid>
+                            </Border>
+                        </Grid>
+                    </Grid>
+                </Border>
+
+                <Grid Grid.Row="1" ColumnDefinitions="*,*,*" ColumnSpacing="10">
+                    <Border Classes="card overviewCard">
+                        <Grid RowDefinitions="Auto,*" RowSpacing="8">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <icons:MaterialIcon Kind="CalendarOutline" Width="19" Height="19" Foreground="#9CB8FF"/>
+                                <TextBlock Text="Up next" Classes="sectionTitle"/>
+                            </StackPanel>
                             <ScrollViewer x:Name="EventsScroller" Grid.Row="1" Background="Transparent" IsScrollInertiaEnabled="True"
                                           VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled">
                                 <ItemsControl ItemsSource="{Binding CalendarEvents}">
-                                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Spacing="8"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Spacing="6"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate x:DataType="models:CalendarEventModel">
-                                            <Border Background="{DynamicResource ControlBrush}" CornerRadius="7" Padding="10" MinHeight="70" BorderBrush="{DynamicResource PrimaryBrush}" BorderThickness="3,0,0,0">
-                                                <StackPanel Spacing="5">
-                                                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"/>
-                                                    <TextBlock Text="{Binding DisplayTime}" FontSize="14" Foreground="{DynamicResource PrimarySoftBrush}"/>
+                                            <Border Background="#26334C" CornerRadius="4,8,8,4" Padding="9,5"
+                                                    BorderBrush="#9CB8FF" BorderThickness="2,0,0,0">
+                                                <StackPanel Spacing="3">
+                                                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap"
+                                                               MaxLines="2" TextTrimming="CharacterEllipsis"/>
+                                                    <TextBlock Text="{Binding DisplayTime}" FontSize="13" Foreground="#C4D5FF"/>
                                                 </StackPanel>
                                             </Border>
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
                             </ScrollViewer>
-                            <TextBlock Grid.Row="1" Text="No upcoming events" Classes="muted" TextWrapping="Wrap" IsVisible="{Binding HasNoCalendarEvents}"/>
+                            <TextBlock Grid.Row="1" Text="No upcoming events" Classes="muted" FontSize="14"
+                                       TextWrapping="Wrap" IsVisible="{Binding HasNoCalendarEvents}"/>
                         </Grid>
                     </Border>
-                </Grid>
-                <Grid Grid.Column="1" RowDefinitions="*,186" Margin="4,0">
-                    <Border Classes="card" Padding="8">
-                        <!-- Centre navigation in the space remaining below the forecast. -->
-                        <Grid x:Name="WeatherLayout" RowDefinitions="Auto,*" SizeChanged="WeatherLayoutSizeChanged">
-                            <TextBlock Text="No weather location configured" Classes="muted" TextWrapping="Wrap" IsVisible="{Binding HasNoWeatherLocations}"/>
-                            <ScrollViewer x:Name="WeatherScroller" Background="Transparent" IsScrollInertiaEnabled="True"
-                                          VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled">
-                                <ContentControl Content="{Binding SelectedWeatherLocation}">
-                                    <ContentControl.ContentTemplate>
-                                        <DataTemplate x:DataType="vm:WeatherLocationViewModel">
-                                            <StackPanel Spacing="8">
-                                                <TextBlock Text="{Binding Name}" FontSize="18" FontWeight="Bold" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Name}"/>
-                                                <Grid ColumnDefinitions="*,56" Height="50">
-                                                    <StackPanel Orientation="Horizontal" Spacing="2">
-                                                        <TextBlock Text="{Binding Temperature}" FontSize="44" FontWeight="Bold"/>
-                                                        <TextBlock Text="°C" Foreground="{DynamicResource SecondaryBrush}" FontSize="18" VerticalAlignment="Bottom" Margin="0,0,0,6"/>
-                                                    </StackPanel>
-                                                    <icons:MaterialIcon Grid.Column="1" Kind="{Binding Icon}" Foreground="{DynamicResource SecondaryBrush}"
-                                                                        Width="42" Height="42" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                                </Grid>
-                                                <TextBlock Text="{Binding Description}" FontSize="16" Foreground="{DynamicResource MutedTextBrush}" TextWrapping="Wrap"/>
-                                                <Border Background="{DynamicResource CanvasBrush}" CornerRadius="7" Padding="4,8">
-                                                    <Grid ColumnDefinitions="*,*,1.4*">
-                                                        <StackPanel><TextBlock Text="HUMIDITY" FontSize="12" Classes="label" HorizontalAlignment="Center"/><TextBlock Text="{Binding Humidity}" FontSize="18" FontWeight="Bold" HorizontalAlignment="Center"/></StackPanel>
-                                                        <StackPanel Grid.Column="1"><TextBlock Text="UV INDEX" FontSize="12" Classes="label" HorizontalAlignment="Center"/><TextBlock Text="{Binding Uv}" FontSize="18" Foreground="{DynamicResource SecondaryBrush}" FontWeight="Bold" HorizontalAlignment="Center"/></StackPanel>
-                                                        <StackPanel Grid.Column="2"><TextBlock Text="WIND" FontSize="12" Classes="label" HorizontalAlignment="Center"/><TextBlock Text="{Binding Wind}" FontSize="16" FontWeight="Bold" TextWrapping="Wrap" TextAlignment="Center" HorizontalAlignment="Stretch"/></StackPanel>
-                                                    </Grid>
-                                                </Border>
-                                                <TextBlock Text="NEXT 12 HOURS" FontSize="12" Classes="label" Margin="0,2,0,0"/>
-                                                <ItemsControl ItemsSource="{Binding Forecast}">
-                                                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="4"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-                                                    <ItemsControl.ItemTemplate>
-                                                        <DataTemplate x:DataType="models:WeatherForecast">
-                                                            <Border Background="{DynamicResource ControlBrush}" CornerRadius="6" Margin="1,0" Padding="1,3" ToolTip.Tip="{Binding Description}">
-                                                                <Grid RowDefinitions="18,28,24">
-                                                                    <TextBlock Grid.Row="0" Text="{Binding Time}" FontSize="12"
-                                                                               TextAlignment="Center" VerticalAlignment="Center"
-                                                                               Foreground="{DynamicResource MutedTextBrush}"/>
-                                                                    <icons:MaterialIcon Grid.Row="1" Kind="{Binding Icon}" Width="22" Height="22"
-                                                                                        HorizontalAlignment="Center" VerticalAlignment="Center"
-                                                                                        Foreground="{DynamicResource SecondaryBrush}"/>
-                                                                    <TextBlock Grid.Row="2" Text="{Binding Temperature}" FontSize="16" FontWeight="Bold"
-                                                                               TextAlignment="Center" VerticalAlignment="Center"/>
-                                                                </Grid>
-                                                            </Border>
-                                                        </DataTemplate>
-                                                    </ItemsControl.ItemTemplate>
-                                                </ItemsControl>
-                                            </StackPanel>
-                                        </DataTemplate>
-                                    </ContentControl.ContentTemplate>
-                                </ContentControl>
-                            </ScrollViewer>
-                            <Grid x:Name="WeatherNavigation" Grid.Row="1" ColumnDefinitions="48,*,48" Margin="0,10,0,6" VerticalAlignment="Center" IsVisible="{Binding HasMultipleWeatherLocations}">
-                                <Button Command="{Binding PreviousWeatherLocationCommand}" AutomationProperties.Name="Previous weather location">
-                                    <icons:MaterialIcon Kind="ChevronLeft" Width="24" Height="24"/>
-                                </Button>
-                                <TextBlock Grid.Column="1" Text="{Binding WeatherLocationPosition}" FontSize="14" Foreground="{DynamicResource MutedTextBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                <Button Grid.Column="2" Command="{Binding NextWeatherLocationCommand}" AutomationProperties.Name="Next weather location">
-                                    <icons:MaterialIcon Kind="ChevronRight" Width="24" Height="24"/>
-                                </Button>
-                            </Grid>
-                        </Grid>
-                    </Border>
-                    <Border Grid.Row="1" Classes="card" Margin="0,8,0,0">
-                        <Grid RowDefinitions="Auto,Auto,*,48">
-                            <TextBlock Text="PLUG OVERVIEW" Classes="label" Foreground="{DynamicResource PrimarySoftBrush}"/>
-                            <TextBlock Grid.Row="1" Text="{Binding PlugSummary}" FontSize="24" FontWeight="SemiBold" Margin="0,4,0,0"/>
-                            <TextBlock Grid.Row="2" Text="{Binding PlugAvailability}" Classes="muted" TextWrapping="Wrap" VerticalAlignment="Center"/>
-                            <Button Grid.Row="3" Content="View plugs" Click="Navigate" Tag="Plugs" HorizontalAlignment="Stretch"/>
-                        </Grid>
-                    </Border>
-                </Grid>
-                <Grid Grid.Column="2" RowDefinitions="132,132,*" Margin="4,0,0,0">
-                    <Border Classes="card">
-                        <StackPanel Spacing="8">
-                            <TextBlock Text="THERMOSTAT" Classes="label"/>
-                            <Grid ColumnDefinitions="48,*,48">
-                                <Button IsEnabled="False" AutomationProperties.Name="Lower temperature">
-                                    <icons:MaterialIcon Kind="Minus" Width="24" Height="24"/>
-                                </Button>
-                                <TextBlock Grid.Column="1" Text="—°C" FontSize="28" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                <Button Grid.Column="2" IsEnabled="False" AutomationProperties.Name="Raise temperature">
-                                    <icons:MaterialIcon Kind="Plus" Width="24" Height="24"/>
-                                </Button>
-                            </Grid>
-                            <TextBlock Text="Not connected" Classes="muted"/>
-                        </StackPanel>
-                    </Border>
-                    <Border Grid.Row="1" Classes="card" Margin="0,8,0,0" Padding="10">
-                        <Grid RowDefinitions="Auto,*" RowSpacing="4">
-                            <TextBlock Text="LIGHTS" Classes="label" Foreground="{DynamicResource SecondaryBrush}"/>
+
+                    <Border Grid.Column="1" Classes="card overviewCard">
+                        <Grid RowDefinitions="Auto,*,48" RowSpacing="6">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <icons:MaterialIcon Kind="LightbulbOutline" Width="19" Height="19" Foreground="#FFD49A"/>
+                                <TextBlock Text="Lights" Classes="sectionTitle"/>
+                            </StackPanel>
                             <ScrollViewer x:Name="LightsScroller" Grid.Row="1" Background="Transparent" IsScrollInertiaEnabled="True"
                                           VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
                                           IsVisible="{Binding HasOverviewLights}">
@@ -260,70 +350,77 @@
                                     </ItemsControl.ItemsPanel>
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate x:DataType="vm:SmartDeviceViewModel">
-                                            <Grid RowDefinitions="28,48" RowSpacing="4" Margin="2,0,2,4">
-                                                <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="SemiBold"
-                                                           TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"
-                                                           ToolTip.Tip="{Binding Name}"/>
-                                                <Button Grid.Row="1" Command="{Binding ToggleCommand}"
-                                                        HorizontalAlignment="Stretch" Padding="4,0"
-                                                        AutomationProperties.Name="{Binding Name, StringFormat='Toggle power for {0}'}"
-                                                        ToolTip.Tip="{Binding PowerButtonText}">
-                                                    <StackPanel Spacing="0">
-                                                        <TextBlock Text="&#x23FB;" FontSize="18" HorizontalAlignment="Center"/>
-                                                        <TextBlock Text="{Binding Status}" FontSize="14"
-                                                                   HorizontalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-                                                    </StackPanel>
-                                                </Button>
-                                            </Grid>
+                                            <Button Classes="lightPower" Classes.powerOn="{Binding HasConfirmedPowerOn}" Command="{Binding ToggleCommand}"
+                                                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="7,3" Margin="0,0,4,4"
+                                                    AutomationProperties.Name="{Binding Name, StringFormat='Toggle power for {0}'}"
+                                                    ToolTip.Tip="{Binding PowerButtonText}">
+                                                <StackPanel Spacing="2">
+                                                    <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                                    <TextBlock Text="{Binding Status}" Classes="lightStatus" FontSize="12" TextTrimming="CharacterEllipsis"/>
+                                                </StackPanel>
+                                            </Button>
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
                             </ScrollViewer>
-                            <StackPanel Grid.Row="1" Spacing="4" IsVisible="{Binding !HasOverviewLights}">
-                                <TextBlock Text="No lights available" Classes="muted" FontSize="14" TextWrapping="Wrap"/>
-                                <Button Content="View devices" Click="Navigate" Tag="Plugs" HorizontalAlignment="Stretch"
-                                        AutomationProperties.Name="Open device controls"/>
-                            </StackPanel>
+                            <TextBlock Grid.Row="1" Text="No lights available" Classes="muted" FontSize="14"
+                                       TextWrapping="Wrap" IsVisible="{Binding !HasOverviewLights}"/>
+                            <Button Grid.Row="2" Classes="skyControl" Click="Navigate" Tag="Plugs" HorizontalAlignment="Stretch"
+                                    AutomationProperties.Name="View plugs" ToolTip.Tip="{Binding PlugAvailability}" Padding="5,0">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="4">
+                                    <StackPanel>
+                                        <TextBlock Text="Plugs" FontSize="13" FontWeight="SemiBold" TextAlignment="Center"/>
+                                        <TextBlock Text="{Binding PlugSummary}" FontSize="12" Classes="muted" TextTrimming="CharacterEllipsis"/>
+                                    </StackPanel>
+                                    <icons:MaterialIcon Grid.Column="1" Kind="ChevronRight" Width="16" Height="16" VerticalAlignment="Center"/>
+                                </Grid>
+                            </Button>
                         </Grid>
                     </Border>
-                    <Border Grid.Row="2" Classes="card" Margin="0,8,0,0" Background="{DynamicResource CardBrush}" Padding="0" ClipToBounds="True">
+
+                    <Border Grid.Column="2" Classes="card overviewCard" Background="#182A31" BorderBrush="#38565C"
+                            Padding="0" ClipToBounds="True">
                         <Grid>
-                            <Image Source="{Binding Spotify.AlbumArtwork}" Stretch="UniformToFill"
-                                   HorizontalAlignment="Stretch" VerticalAlignment="Stretch"/>
-                            <icons:MaterialIcon Kind="Music" IsVisible="{Binding !Spotify.HasArtwork}" Width="64" Height="64"
-                                                HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource TertiaryDimBrush}"/>
-                            <Border IsHitTestVisible="False">
+                            <Image x:Name="OverviewAlbumArtwork" Source="{Binding Spotify.AlbumArtwork}"
+                                   Stretch="UniformToFill" IsVisible="{Binding Spotify.HasArtwork}" IsHitTestVisible="False"/>
+                            <icons:MaterialIcon Kind="Music" IsVisible="{Binding !Spotify.HasArtwork}" Width="86" Height="86"
+                                                HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,12,0"
+                                                Foreground="#90C8BC" Opacity="0.19" IsHitTestVisible="False"/>
+                            <Border IsVisible="{Binding Spotify.HasArtwork}" IsHitTestVisible="False">
                                 <Border.Background>
-                                    <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
-                                        <GradientStop Offset="0" Color="{DynamicResource ArtworkShadeTop}"/>
-                                        <GradientStop Offset="0.35" Color="{DynamicResource ArtworkShadeMiddle}"/>
-                                        <GradientStop Offset="0.65" Color="{DynamicResource ArtworkShadeLower}"/>
-                                        <GradientStop Offset="1" Color="{DynamicResource ArtworkShadeBottom}"/>
+                                    <LinearGradientBrush StartPoint="0%,0%" EndPoint="30%,100%">
+                                        <GradientStop Color="#DE09141B" Offset="0"/>
+                                        <GradientStop Color="#AD09141B" Offset="0.52"/>
+                                        <GradientStop Color="#F009141B" Offset="1"/>
                                     </LinearGradientBrush>
                                 </Border.Background>
                             </Border>
-                            <Grid RowDefinitions="Auto,*,Auto,48" Margin="12">
-                                <Grid ColumnDefinitions="*,Auto">
-                                    <StackPanel Orientation="Horizontal" Spacing="6">
-                                        <icons:MaterialIcon Kind="Spotify" Width="18" Height="18" VerticalAlignment="Center" Foreground="{DynamicResource TertiaryBrush}"/>
-                                        <TextBlock Text="SPOTIFY" Classes="label" VerticalAlignment="Center" Foreground="{DynamicResource TertiaryBrush}"/>
-                                    </StackPanel>
-                                    <TextBlock Grid.Column="1" Text="{Binding Spotify.Status}" FontSize="14" Foreground="{DynamicResource TextBrush}"/>
+                            <Grid RowDefinitions="Auto,*,48" RowSpacing="8" Margin="12">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="4">
+                                    <Grid ColumnDefinitions="19,*" ColumnSpacing="8">
+                                        <icons:MaterialIcon Kind="Spotify" Width="19" Height="19" Foreground="#90E5B8"/>
+                                        <TextBlock Grid.Column="1" Text="Now playing" Classes="sectionTitle" TextTrimming="CharacterEllipsis"/>
+                                    </Grid>
+                                    <TextBlock Grid.Column="1" Text="{Binding Spotify.Status}" FontSize="12" Classes="muted" VerticalAlignment="Center"/>
                                 </Grid>
-                                <StackPanel Grid.Row="2" Margin="0,8,0,10">
-                                    <TextBlock Text="{Binding Spotify.TrackName}" FontSize="16" FontWeight="SemiBold"
+                                <StackPanel Grid.Row="1" Spacing="2" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding Spotify.TrackName}" FontSize="15" FontWeight="SemiBold"
                                                TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"/>
-                                    <TextBlock Text="{Binding Spotify.ArtistName}" FontSize="15" Foreground="{DynamicResource MutedTextBrush}"
-                                               TextTrimming="CharacterEllipsis" Margin="0,3,0,0"/>
+                                    <TextBlock Text="{Binding Spotify.ArtistName}" FontSize="13" Classes="muted"
+                                               TextTrimming="CharacterEllipsis"/>
                                 </StackPanel>
-                                <Grid Grid.Row="3" ColumnDefinitions="*,*,*">
-                                    <Button Classes="transport" Command="{Binding Spotify.PreviousTrackCommand}" Margin="0,0,4,0" HorizontalAlignment="Stretch" AutomationProperties.Name="Previous track">
+                                <Grid Grid.Row="2" ColumnDefinitions="*,*,*" ColumnSpacing="5">
+                                    <Button Classes="transport" Command="{Binding Spotify.PreviousTrackCommand}" HorizontalAlignment="Stretch"
+                                            AutomationProperties.Name="Previous track">
                                         <icons:MaterialIcon Kind="SkipPrevious" Width="24" Height="24"/>
                                     </Button>
-                                    <Button Classes="transport play" Grid.Column="1" Command="{Binding Spotify.TogglePlaybackCommand}" Margin="4,0" HorizontalAlignment="Stretch" Background="{DynamicResource TertiaryBrush}" Foreground="{DynamicResource CanvasBrush}" CornerRadius="24" AutomationProperties.Name="{Binding Spotify.PlaybackLabel}">
+                                    <Button Grid.Column="1" Classes="transport play" Command="{Binding Spotify.TogglePlaybackCommand}" HorizontalAlignment="Stretch"
+                                            Background="{DynamicResource TertiaryBrush}" Foreground="{DynamicResource CanvasBrush}" CornerRadius="24"
+                                            AutomationProperties.Name="{Binding Spotify.PlaybackLabel}">
                                         <icons:MaterialIcon Kind="{Binding Spotify.PlaybackIcon}" Width="24" Height="24"/>
                                     </Button>
-                                    <Button Classes="transport" Grid.Column="2" Command="{Binding Spotify.NextTrackCommand}" Margin="4,0,0,0" HorizontalAlignment="Stretch" AutomationProperties.Name="Next track">
+                                    <Button Grid.Column="2" Classes="transport" Command="{Binding Spotify.NextTrackCommand}" HorizontalAlignment="Stretch"
+                                            AutomationProperties.Name="Next track">
                                         <icons:MaterialIcon Kind="SkipNext" Width="24" Height="24"/>
                                     </Button>
                                 </Grid>
@@ -333,7 +430,7 @@
                 </Grid>
             </Grid>
             <Grid x:Name="PlugsPanel" Grid.Column="1" Margin="8,0,8,8" RowDefinitions="Auto,*" IsVisible="False">
-                <Border Classes="card" Margin="0,0,0,8">
+                <Border Classes="card overviewCard" Margin="0,0,0,8">
                     <Grid ColumnDefinitions="*,Auto">
                         <StackPanel Spacing="4">
                             <TextBlock Text="SMART DEVICES" FontSize="22" FontWeight="Bold"/>
@@ -354,7 +451,7 @@
                         </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="vm:SmartDeviceViewModel">
-                                <Border Classes="card" Padding="16" Width="320" MinHeight="184" Margin="0,0,8,8" VerticalAlignment="Top">
+                                <Border Classes="card overviewCard" Padding="16" Width="320" MinHeight="184" Margin="0,0,8,8" VerticalAlignment="Top">
                                     <Grid RowDefinitions="*,Auto,Auto,Auto">
                                         <StackPanel Spacing="4">
                                             <TextBlock Text="{Binding Name}" FontSize="16" FontWeight="SemiBold"
@@ -404,7 +501,7 @@
                            HorizontalAlignment="Center" VerticalAlignment="Center"/>
             </Grid>
             <views:MediaView x:Name="MediaPanel" Grid.Column="1" DataContext="{Binding Spotify}" IsVisible="False"/>
-            <Border x:Name="FeaturePanel" Grid.Column="1" Classes="card" Margin="8,0,8,8" IsVisible="False">
+            <Border x:Name="FeaturePanel" Grid.Column="1" Classes="card overviewCard" Margin="8,0,8,8" IsVisible="False">
                 <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="16" MaxWidth="400">
                     <TextBlock x:Name="FeatureTitle" FontSize="28" FontWeight="Bold" TextAlignment="Center"/>
                     <TextBlock Text="Not connected" Foreground="{DynamicResource PrimarySoftBrush}" FontSize="18" TextAlignment="Center"/>
@@ -415,7 +512,7 @@
         </Grid>
         <Border Grid.RowSpan="2"
                 Background="Black"
-                Opacity="0.75"
+                Opacity="0.44"
                 IsVisible="{Binding IsNightMode}"
                 IsHitTestVisible="False"/>
     </Grid>

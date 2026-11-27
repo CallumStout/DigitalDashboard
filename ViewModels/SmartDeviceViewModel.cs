@@ -48,6 +48,8 @@ public partial class SmartDeviceViewModel : ViewModelBase, IDisposable
 
     public bool CanAdjustBrightness => CanToggle() && SupportsBrightness;
 
+    public bool HasConfirmedPowerOn => HasState && IsOn;
+
     // This is a requested level: the current bridge does not report brightness.
     [ObservableProperty]
     private int _brightness = 50;
@@ -57,6 +59,7 @@ public partial class SmartDeviceViewModel : ViewModelBase, IDisposable
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(PowerButtonText))]
+    [NotifyPropertyChangedFor(nameof(HasConfirmedPowerOn))]
     private bool _isOn;
 
     [ObservableProperty]
@@ -72,6 +75,7 @@ public partial class SmartDeviceViewModel : ViewModelBase, IDisposable
     [NotifyCanExecuteChangedFor(nameof(ApplyPresetCommand))]
     [NotifyPropertyChangedFor(nameof(CanAdjustBrightness))]
     [NotifyPropertyChangedFor(nameof(PowerButtonText))]
+    [NotifyPropertyChangedFor(nameof(HasConfirmedPowerOn))]
     private bool _hasState;
 
     [ObservableProperty]

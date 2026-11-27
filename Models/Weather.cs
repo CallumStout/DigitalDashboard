@@ -8,6 +8,7 @@ public class Weather
     public double Temperature { get; init; }
     public string Description { get; init; } = string.Empty;
     public MaterialIconKind Icon { get; init; } = MaterialIconKind.Minus;
+    public bool IsDaylight { get; init; }
     public double? High { get; init; }
     public double? Humidity { get; init; }
     public double? WindSpeed { get; init; }

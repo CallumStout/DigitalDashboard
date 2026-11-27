@@ -3,10 +3,12 @@
 A fullscreen Avalonia dashboard with a live clock, weather cards, and upcoming
 Google Calendar events. Built with .NET 10.
 
-The dark home overview is designed for 7-inch landscape displays at 800×480 and
-1024×600. A persistent left navigation rail sits beside three flexible columns:
-clock and agenda, weather and plug summary, and home controls and music. Buttons have a
-minimum 48×48 logical-pixel touch target, with spacing between adjacent controls.
+The dusk-themed home overview is designed for 7-inch landscape displays at
+800×480 and 1024×600. A persistent navigation rail sits beside a large clock and
+weather panel, with the agenda, lights and plug summary, and Spotify controls
+below. The sky has a daylight tint for the selected weather location. Night mode
+dims the display and softens the horizon glow. Buttons have a minimum 48×48
+logical-pixel touch target, with spacing between adjacent controls.
 Use native display resolution and check OS display scaling on the target device.
 
 The clock, configured weather locations, and Google Calendar retain their live
@@ -16,9 +18,9 @@ entries include their start time or an all-day label.
 
 The overview Lights card shows configured bulbs with individual power controls.
 One bulb fills the card width; multiple bulbs appear in two columns and scroll
-when needed. The former Door card has been removed.
-Thermostat buttons are disabled until an integration is added. Climate and Security navigation opens a
-placeholder page with a working return button. No device status is simulated.
+when needed. Climate and Security each show a connection placeholder with a return
+button. The thermostat status appears on the Climate page. No device status is
+simulated.
 
 ## Spotify card
 
@@ -32,9 +34,9 @@ slow cover download does not disable the transport controls. Stale downloads
 cannot replace the current track's cover.
 
 Previous, play/pause, and next controls keep 48-pixel minimum touch targets within
-the existing card margins. Larger artwork fills the card behind a dark gradient,
-with track details and controls overlaid inside the padding. Long track names
-wrap to two lines and then truncate.
+the existing card margins. Artwork fills the card behind a dark gradient and
+the track details and controls sit above it. Long track names wrap to two lines
+and then truncate.
 Controls are disabled during user playback commands and when no controllable device is available.
 Routine polling leaves buttons enabled; a command pressed during a poll waits for
 that read to finish instead of being dropped. Open Spotify
@@ -121,6 +123,20 @@ dotnet run --project DigitalDashboard.csproj
 
 The app opens fullscreen and needs an internet connection for weather and calendar
 updates. On a Raspberry Pi, run it in a graphical desktop session.
+
+### Preview a 7-inch display
+
+Open a fixed-size window at either supported dashboard size:
+
+```sh
+dotnet run --project DigitalDashboard.csproj -- --preview
+dotnet run --project DigitalDashboard.csproj -- --preview=1024x600
+```
+
+The first command uses an 800×480 client area. Preview sizes are in logical
+pixels, so monitor density and OS scaling affect how large the window looks
+physically. Use the option that matches the dashboard's effective display
+resolution to check spacing and layout.
 
 ## Weather locations
 
