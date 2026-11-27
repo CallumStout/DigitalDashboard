@@ -94,6 +94,28 @@
         <Style Selector="Button.skyControl:pressed /template/ ContentPresenter, Button.lightPower:pressed /template/ ContentPresenter">
             <Setter Property="Background" Value="#415B81"/>
         </Style>
+        <Style Selector="Button.weatherArrow">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="0"/>
+        </Style>
+        <Style Selector="Button.weatherArrow:pointerover /template/ ContentPresenter, Button.weatherArrow:pressed /template/ ContentPresenter">
+            <Setter Property="Background" Value="Transparent"/>
+        </Style>
+        <Style Selector="Button.weatherArrow Border.arrowFace">
+            <Setter Property="Width" Value="32"/>
+            <Setter Property="Height" Value="32"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Background" Value="#293A54"/>
+            <Setter Property="BorderBrush" Value="#425878"/>
+            <Setter Property="BorderThickness" Value="1"/>
+        </Style>
+        <Style Selector="Button.weatherArrow:pointerover Border.arrowFace">
+            <Setter Property="Background" Value="#364D6D"/>
+        </Style>
+        <Style Selector="Button.weatherArrow:pressed Border.arrowFace">
+            <Setter Property="Background" Value="#415B81"/>
+        </Style>
         <Style Selector="TextBlock.lightStatus">
             <Setter Property="Foreground" Value="#C6D3E8"/>
         </Style>
@@ -133,11 +155,9 @@
             <Setter Property="Foreground" Value="{DynamicResource CanvasBrush}"/>
         </Style>
     </UserControl.Styles>
-    <Grid Background="#101727" RowDefinitions="36,*">
-        <TextBlock Text="Digital Home" FontSize="14" FontWeight="SemiBold" Foreground="#C8D7EE"
-                   VerticalAlignment="Center" Margin="14,0"/>
-        <Grid Grid.Row="1" ColumnDefinitions="104,*">
-            <Border Background="#161F30" BorderBrush="#293750" BorderThickness="0,0,1,0" Padding="6,6">
+    <Grid Background="#101727">
+        <Grid ColumnDefinitions="116,*">
+            <Border Background="#161F30" BorderBrush="#293750" BorderThickness="0,0,1,0" Padding="6,10,6,6">
                 <Grid RowDefinitions="*,Auto">
                     <StackPanel Spacing="5">
                         <Button Classes="nav active" Click="Navigate" Tag="Overview" AutomationProperties.Name="Overview">
@@ -178,10 +198,12 @@
                                       AutomationProperties.Name="Night mode"
                                       HorizontalAlignment="Center"
                                       MinHeight="48"/>
+                        <TextBlock Text="Digital Home" FontSize="14" FontWeight="SemiBold" Foreground="#C8D7EE"
+                                   TextAlignment="Center"/>
                     </StackPanel>
                 </Grid>
             </Border>
-            <Grid x:Name="OverviewPanel" Grid.Column="1" RowDefinitions="1.47*,*" RowSpacing="10" Margin="10,0,12,12">
+            <Grid x:Name="OverviewPanel" Grid.Column="1" RowDefinitions="1.32*,*" RowSpacing="10" Margin="10,10,12,12">
                 <Border CornerRadius="20" BorderBrush="#385477" BorderThickness="1" ClipToBounds="True">
                     <Grid>
                         <Grid.Background>
@@ -230,29 +252,13 @@
                                     </Border.Background>
                                 </Border>
                             </Grid>
-                            <Border Grid.Column="1" CornerRadius="14" Background="#64111F36" BorderBrush="#435A7A" BorderThickness="1" Padding="12,3,12,8">
-                                <Grid RowDefinitions="48,*">
-                                    <Grid ColumnDefinitions="*,Auto">
-                                        <StackPanel VerticalAlignment="Center" Spacing="1">
-                                            <TextBlock Text="{Binding SelectedWeatherLocation.Name, FallbackValue=Weather}" Classes="sectionTitle" TextTrimming="CharacterEllipsis"/>
-                                            <TextBlock Text="{Binding WeatherLocationPosition}" FontSize="12" Classes="muted"
-                                                       IsVisible="{Binding HasMultipleWeatherLocations}"/>
-                                        </StackPanel>
-                                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" Margin="6,0,0,0"
-                                                    IsVisible="{Binding HasMultipleWeatherLocations}">
-                                            <Button Classes="skyControl" Padding="0" Command="{Binding PreviousWeatherLocationCommand}"
-                                                    AutomationProperties.Name="Previous weather location">
-                                                <icons:MaterialIcon Kind="ChevronLeft" Width="24" Height="24"/>
-                                            </Button>
-                                            <Button Classes="skyControl" Padding="0" Command="{Binding NextWeatherLocationCommand}"
-                                                    AutomationProperties.Name="Next weather location">
-                                                <icons:MaterialIcon Kind="ChevronRight" Width="24" Height="24"/>
-                                            </Button>
-                                        </StackPanel>
-                                    </Grid>
-                                    <TextBlock Grid.Row="1" Text="No weather location configured" Classes="muted"
-                                               TextWrapping="Wrap" IsVisible="{Binding HasNoWeatherLocations}"/>
-                                    <ScrollViewer x:Name="WeatherScroller" Grid.Row="1" Background="Transparent" IsScrollInertiaEnabled="True"
+                            <Border Grid.Column="1" CornerRadius="14" Background="#64111F36" BorderBrush="#435A7A" BorderThickness="1" Padding="12,7,12,8">
+                                <Grid RowDefinitions="*,Auto">
+                                    <StackPanel Spacing="6" IsVisible="{Binding HasNoWeatherLocations}">
+                                        <TextBlock Text="Weather" Classes="sectionTitle"/>
+                                        <TextBlock Text="No weather location configured" Classes="muted" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                    <ScrollViewer x:Name="WeatherScroller" Background="Transparent" IsScrollInertiaEnabled="True"
                                                   VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled"
                                                   IsVisible="{Binding !HasNoWeatherLocations}">
                                         <ContentControl Content="{Binding SelectedWeatherLocation}">
@@ -263,8 +269,11 @@
                                                             <TextBlock Text="{Binding Temperature, StringFormat='{}{0}°'}" FontSize="45"
                                                                        FontWeight="SemiBold" LetterSpacing="-2" VerticalAlignment="Center"
                                                                        AutomationProperties.Name="{Binding Temperature, StringFormat='{}{0} degrees Celsius'}"/>
-                                                            <TextBlock Grid.Column="1" Text="{Binding Description}" FontSize="14" Foreground="#D8E4F4"
-                                                                       TextWrapping="Wrap" VerticalAlignment="Center"/>
+                                                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                                                                <TextBlock Text="{Binding Name}" Classes="sectionTitle" TextTrimming="CharacterEllipsis"
+                                                                           ToolTip.Tip="{Binding Name}"/>
+                                                                <TextBlock Text="{Binding Description}" FontSize="14" Foreground="#D8E4F4" TextWrapping="Wrap"/>
+                                                            </StackPanel>
                                                             <icons:MaterialIcon Grid.Column="2" Kind="{Binding Icon}" Foreground="#FFD49A"
                                                                                 Width="43" Height="43" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                                         </Grid>
@@ -286,9 +295,11 @@
                                                                             ToolTip.Tip="{Binding Description}">
                                                                         <StackPanel HorizontalAlignment="Center" Spacing="1">
                                                                             <TextBlock Text="{Binding Time}" FontSize="12" Classes="muted" TextAlignment="Center"/>
-                                                                            <icons:MaterialIcon Kind="{Binding Icon}" Width="18" Height="18"
-                                                                                                HorizontalAlignment="Center" Foreground="#FFD49A"/>
-                                                                            <TextBlock Text="{Binding Temperature}" FontSize="14" FontWeight="SemiBold" TextAlignment="Center"/>
+                                                                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="4">
+                                                                                <icons:MaterialIcon Kind="{Binding Icon}" Width="18" Height="18"
+                                                                                                    VerticalAlignment="Center" Foreground="#FFD49A"/>
+                                                                                <TextBlock Text="{Binding Temperature}" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                                                            </StackPanel>
                                                                         </StackPanel>
                                                                     </Border>
                                                                 </DataTemplate>
@@ -299,6 +310,23 @@
                                             </ContentControl.ContentTemplate>
                                         </ContentControl>
                                     </ScrollViewer>
+                                    <Grid Grid.Row="1" ColumnDefinitions="48,*,48" Margin="0,3,0,0" HorizontalAlignment="Center"
+                                          IsVisible="{Binding HasMultipleWeatherLocations}">
+                                        <Button Classes="weatherArrow" Command="{Binding PreviousWeatherLocationCommand}"
+                                                AutomationProperties.Name="Previous weather location">
+                                            <Border Classes="arrowFace">
+                                                <icons:MaterialIcon Kind="ChevronLeft" Width="18" Height="18"/>
+                                            </Border>
+                                        </Button>
+                                        <TextBlock Grid.Column="1" Text="{Binding WeatherLocationPosition}" Classes="muted" FontSize="13"
+                                                   Margin="14,0" VerticalAlignment="Center" TextAlignment="Center"/>
+                                        <Button Grid.Column="2" Classes="weatherArrow" Command="{Binding NextWeatherLocationCommand}"
+                                                AutomationProperties.Name="Next weather location">
+                                            <Border Classes="arrowFace">
+                                                <icons:MaterialIcon Kind="ChevronRight" Width="18" Height="18"/>
+                                            </Border>
+                                        </Button>
+                                    </Grid>
                                 </Grid>
                             </Border>
                         </Grid>
@@ -429,7 +457,7 @@
                     </Border>
                 </Grid>
             </Grid>
-            <Grid x:Name="PlugsPanel" Grid.Column="1" Margin="8,0,8,8" RowDefinitions="Auto,*" IsVisible="False">
+            <Grid x:Name="PlugsPanel" Grid.Column="1" Margin="8,10,8,8" RowDefinitions="Auto,*" IsVisible="False">
                 <Border Classes="card overviewCard" Margin="0,0,0,8">
                     <Grid ColumnDefinitions="*,Auto">
                         <StackPanel Spacing="4">
@@ -500,8 +528,8 @@
                 <TextBlock Grid.Row="1" IsVisible="{Binding HasNoSmartPlugs}" Text="No devices connected yet" Classes="muted"
                            HorizontalAlignment="Center" VerticalAlignment="Center"/>
             </Grid>
-            <views:MediaView x:Name="MediaPanel" Grid.Column="1" DataContext="{Binding Spotify}" IsVisible="False"/>
-            <Border x:Name="FeaturePanel" Grid.Column="1" Classes="card overviewCard" Margin="8,0,8,8" IsVisible="False">
+            <views:MediaView x:Name="MediaPanel" Grid.Column="1" Margin="0,10,0,0" DataContext="{Binding Spotify}" IsVisible="False"/>
+            <Border x:Name="FeaturePanel" Grid.Column="1" Classes="card overviewCard" Margin="8,10,8,8" IsVisible="False">
                 <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="16" MaxWidth="400">
                     <TextBlock x:Name="FeatureTitle" FontSize="28" FontWeight="Bold" TextAlignment="Center"/>
                     <TextBlock Text="Not connected" Foreground="{DynamicResource PrimarySoftBrush}" FontSize="18" TextAlignment="Center"/>
@@ -510,8 +538,7 @@
                 </StackPanel>
             </Border>
         </Grid>
-        <Border Grid.RowSpan="2"
-                Background="Black"
+        <Border Background="Black"
                 Opacity="0.44"
                 IsVisible="{Binding IsNightMode}"
                 IsHitTestVisible="False"/>

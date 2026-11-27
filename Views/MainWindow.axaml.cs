@@ -16,9 +16,9 @@ public partial class MainWindow : Window
         if (preview is null)
             return;
 
-        var largerDisplay = preview == "--preview=1024x600";
-        Width = largerDisplay ? 1024 : 800;
-        Height = largerDisplay ? 600 : 480;
+        var smallerDisplay = preview == "--preview=800x480";
+        Width = smallerDisplay ? 800 : 1024;
+        Height = smallerDisplay ? 480 : 600;
         Title = $"Digital Dashboard · {Width:0}×{Height:0} preview";
         WindowState = WindowState.Normal;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;

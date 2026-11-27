@@ -126,17 +126,15 @@ updates. On a Raspberry Pi, run it in a graphical desktop session.
 
 ### Preview a 7-inch display
 
-Open a fixed-size window at either supported dashboard size:
+Open a fixed-size preview for the ELECROW 7-inch display:
 
 ```sh
 dotnet run --project DigitalDashboard.csproj -- --preview
-dotnet run --project DigitalDashboard.csproj -- --preview=1024x600
 ```
 
-The first command uses an 800×480 client area. Preview sizes are in logical
-pixels, so monitor density and OS scaling affect how large the window looks
-physically. Use the option that matches the dashboard's effective display
-resolution to check spacing and layout.
+The preview uses a 1024×600 client area. For an 800×480 panel, pass
+`--preview=800x480`. Preview sizes are in logical pixels, so monitor density
+and OS scaling affect how large the window looks physically.
 
 ## Weather locations
 
