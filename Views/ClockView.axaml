@@ -265,29 +265,28 @@
                                                         HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
                                             <ContentControl.ContentTemplate>
                                                 <DataTemplate x:DataType="vm:WeatherLocationViewModel">
-                                                    <Grid RowDefinitions="Auto,Auto,Auto,*" RowSpacing="2">
-                                                        <Grid ColumnDefinitions="Auto,*,48" ColumnSpacing="9" MinHeight="52">
-                                                            <TextBlock Text="{Binding Temperature, StringFormat='{}{0}°'}" FontSize="45"
+                                                    <Grid RowDefinitions="Auto,Auto,*" RowSpacing="2">
+                                                        <Grid ColumnDefinitions="Auto,*,48" ColumnSpacing="9" MinHeight="58">
+                                                            <TextBlock Text="{Binding Temperature, StringFormat='{}{0}°'}" FontSize="48"
                                                                        FontWeight="SemiBold" LetterSpacing="-2" VerticalAlignment="Center"
                                                                        AutomationProperties.Name="{Binding Temperature, StringFormat='{}{0} degrees Celsius'}"/>
                                                             <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
-                                                                <TextBlock Text="{Binding Name}" Classes="sectionTitle" TextTrimming="CharacterEllipsis"
+                                                                <TextBlock Text="{Binding Name}" Classes="sectionTitle" FontSize="18" TextTrimming="CharacterEllipsis"
                                                                            ToolTip.Tip="{Binding Name}"/>
-                                                                <TextBlock Text="{Binding Description}" FontSize="14" Foreground="#D8E4F4" TextWrapping="Wrap"/>
+                                                                <TextBlock Text="{Binding Description}" FontSize="16" Foreground="#D8E4F4" TextWrapping="Wrap"/>
                                                             </StackPanel>
                                                             <icons:MaterialIcon Grid.Column="2" Kind="{Binding Icon}" Foreground="#FFD49A"
-                                                                                Width="43" Height="43" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                                                Width="46" Height="46" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                                         </Grid>
-                                                        <Border Grid.Row="1" BorderBrush="#4D6483" BorderThickness="0,1,0,1" Padding="0,3">
+                                                        <Border Grid.Row="1" BorderBrush="#4D6483" BorderThickness="0,1,0,1" Padding="0,4">
                                                             <Grid ColumnDefinitions="*,Auto,*">
-                                                                <TextBlock Text="{Binding Humidity, StringFormat='Humidity {0}'}" FontSize="16" Classes="muted"/>
-                                                                <TextBlock Grid.Column="1" Text="{Binding Uv, StringFormat='UV {0}'}" FontSize="16" Classes="muted" TextAlignment="Center"/>
-                                                                <TextBlock Grid.Column="2" Text="{Binding Wind, StringFormat='Wind {0}'}" FontSize="16" Classes="muted" TextAlignment="Right"/>
+                                                                <TextBlock Text="{Binding Humidity, StringFormat='Humidity {0}'}" FontSize="17" Classes="muted"/>
+                                                                <TextBlock Grid.Column="1" Text="{Binding Uv, StringFormat='UV {0}'}" FontSize="17" Classes="muted" TextAlignment="Center"/>
+                                                                <TextBlock Grid.Column="2" Text="{Binding Wind, StringFormat='Wind {0}'}" FontSize="17" Classes="muted" TextAlignment="Right"/>
                                                             </Grid>
                                                         </Border>
-                                                        <TextBlock Grid.Row="2" Text="Next 12 hours" FontSize="14" FontWeight="SemiBold"
-                                                                   Foreground="#C9D7EB" IsVisible="{Binding HasForecast}"/>
-                                                        <ItemsControl Grid.Row="3" ItemsSource="{Binding Forecast}" IsVisible="{Binding HasForecast}">
+                                                        <ItemsControl Grid.Row="2" Margin="0,4,0,0" ItemsSource="{Binding Forecast}"
+                                                                      IsVisible="{Binding HasForecast}" AutomationProperties.Name="12-hour forecast">
                                                             <ItemsControl.ItemsPanel>
                                                                 <ItemsPanelTemplate><UniformGrid Columns="4"/></ItemsPanelTemplate>
                                                             </ItemsControl.ItemsPanel>
