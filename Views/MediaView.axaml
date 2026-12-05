@@ -42,7 +42,8 @@
   </UniformGrid>
   <Border Grid.Row="2" CornerRadius="16" ClipToBounds="True" Background="{StaticResource MediaBackground}" Margin="0,8,0,0">
    <Grid>
-    <Image Source="{Binding AlbumArtwork}" Stretch="UniformToFill" IsVisible="{Binding HasArtwork}" IsHitTestVisible="False"/>
+    <Image Source="{Binding AlbumArtwork}" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center"
+           IsVisible="{Binding HasArtwork}" IsHitTestVisible="False"/>
     <Border IsVisible="{Binding HasArtwork}" IsHitTestVisible="False">
      <Border.Background>
       <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,0%">

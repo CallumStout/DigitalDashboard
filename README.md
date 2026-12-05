@@ -53,8 +53,8 @@ connection failures show an offline state and retry automatically.
 Choose **Media** in the sidebar for the Spotify remote. Music continues on your
 active Spotify device. The page shares playback state with the overview card and
 shows artwork, progress, elapsed/duration labels, device name, previous/play/next,
-shuffle, and repeat (off, context, track). The album artwork fills the player
-card behind the track details and controls. Progress
+shuffle, and repeat (off, context, track). The full album cover fits inside the
+player card behind the track details and controls. Progress
 animates locally every 33 ms using a monotonic clock; Spotify polling remains at
 five seconds to resynchronise track changes, pauses, and seeks.
 
