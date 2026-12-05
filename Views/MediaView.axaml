@@ -42,14 +42,25 @@
   </UniformGrid>
   <Border Grid.Row="2" CornerRadius="16" ClipToBounds="True" Background="{StaticResource MediaBackground}" Margin="0,8,0,0">
    <Grid>
+    <Image Source="{Binding AlbumBackdrop}" Stretch="UniformToFill" Opacity="0.8"
+           RenderOptions.BitmapInterpolationMode="HighQuality" IsVisible="{Binding HasArtwork}" IsHitTestVisible="False"/>
     <Image Source="{Binding AlbumArtwork}" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center"
-           IsVisible="{Binding HasArtwork}" IsHitTestVisible="False"/>
+           IsVisible="{Binding HasArtwork}" IsHitTestVisible="False">
+     <Image.OpacityMask>
+      <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,0%">
+       <GradientStop Color="Transparent" Offset="0"/>
+       <GradientStop Color="White" Offset="0.12"/>
+       <GradientStop Color="White" Offset="0.88"/>
+       <GradientStop Color="Transparent" Offset="1"/>
+      </LinearGradientBrush>
+     </Image.OpacityMask>
+    </Image>
     <Border IsVisible="{Binding HasArtwork}" IsHitTestVisible="False">
      <Border.Background>
       <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,0%">
-       <GradientStop Color="#D80B1119" Offset="0"/>
-       <GradientStop Color="#650B1119" Offset="0.55"/>
-       <GradientStop Color="#180B1119" Offset="1"/>
+       <GradientStop Color="#BC0B1119" Offset="0"/>
+       <GradientStop Color="#580B1119" Offset="0.55"/>
+       <GradientStop Color="#220B1119" Offset="1"/>
       </LinearGradientBrush>
      </Border.Background>
     </Border>

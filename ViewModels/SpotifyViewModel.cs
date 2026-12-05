@@ -32,6 +32,7 @@ public partial class SpotifyViewModel : ObservableObject, IDisposable
     private bool _isRefreshing;
     private readonly CancellationToken _token;
     private string? _artworkUrl;
+    private Bitmap? _albumBackdrop;
     private DateTime _artworkRetryAfter;
     private int _artworkVersion;
     private bool _disposed;
@@ -229,6 +230,11 @@ public partial class SpotifyViewModel : ObservableObject, IDisposable
         TimeSpan.FromMilliseconds(Math.Max(0, milliseconds)).ToString(@"m\:ss");
 
     public bool HasArtwork => AlbumArtwork != null;
+    public Bitmap? AlbumBackdrop
+    {
+        get => _albumBackdrop;
+        private set => SetProperty(ref _albumBackdrop, value);
+    }
     public MaterialIconKind PlaybackIcon => IsPlaying ? MaterialIconKind.Pause : MaterialIconKind.Play;
     public string PlaybackLabel => IsPlaying ? "Pause Spotify" : "Play Spotify";
 
@@ -400,6 +406,24 @@ public partial class SpotifyViewModel : ObservableObject, IDisposable
             // Keep playback working and avoid retrying a bad cover every five seconds.
             System.Diagnostics.Debug.WriteLine($"Spotify artwork failed: {ex}");
         }
+    }
+
+    partial void OnAlbumArtworkChanged(Bitmap? value)
+    {
+        var previous = AlbumBackdrop;
+        Bitmap? backdrop = null;
+        try
+        {
+            // A tiny copy gives the card soft artwork colours without a live blur.
+            backdrop = value?.CreateScaledBitmap(new(12, 12), BitmapInterpolationMode.MediumQuality);
+        }
+        catch (Exception ex)
+        {
+            Debug.WriteLine($"Spotify artwork backdrop failed: {ex}");
+        }
+
+        AlbumBackdrop = backdrop;
+        previous?.Dispose();
     }
 
     private void ReplaceArtwork(Bitmap? bitmap)
