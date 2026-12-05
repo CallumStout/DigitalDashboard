@@ -53,8 +53,8 @@ connection failures show an offline state and retry automatically.
 Choose **Media** in the sidebar for the Spotify remote. Music continues on your
 active Spotify device. The page shares playback state with the overview card and
 shows artwork, progress, elapsed/duration labels, device name, previous/play/next,
-shuffle, and repeat (off, context, track). The player artwork expands with the
-available screen height, and larger controls use the space below it. Progress
+shuffle, and repeat (off, context, track). The album artwork fills the player
+card behind the track details and controls. Progress
 animates locally every 33 ms using a monotonic clock; Spotify polling remains at
 five seconds to resynchronise track changes, pauses, and seeks.
 
@@ -63,7 +63,7 @@ against a gradient background. Covers load independently with at most four concu
 requests. Missing covers use a music placeholder; switching collections cancels
 pending downloads and releases their bitmaps.
 
-The main player and library share the same purple-to-green gradient. Drag a song
+The library and the player without artwork use a purple-to-green gradient. Drag a song
 or playlist row vertically to scroll; an eight-pixel movement threshold separates
 scrolling from a tap, so a swipe does not start playback. Mouse wheels and scrollbars
 remain available.

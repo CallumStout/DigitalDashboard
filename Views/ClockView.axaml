@@ -392,8 +392,7 @@
                                         <DataTemplate x:DataType="vm:SmartDeviceViewModel">
                                             <Button Classes="lightPower" Classes.powerOn="{Binding HasConfirmedPowerOn}" Command="{Binding ToggleCommand}"
                                                     HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="7,3" Margin="0,0,4,4"
-                                                    AutomationProperties.Name="{Binding Name, StringFormat='Toggle power for {0}'}"
-                                                    ToolTip.Tip="{Binding PowerButtonText}">
+                                                    AutomationProperties.Name="{Binding Name, StringFormat='Toggle power for {0}'}">
                                                 <StackPanel Spacing="2">
                                                     <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
                                                     <TextBlock Text="{Binding Status}" Classes="lightStatus" FontSize="12" TextTrimming="CharacterEllipsis"/>

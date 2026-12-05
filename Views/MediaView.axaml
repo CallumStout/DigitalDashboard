@@ -40,16 +40,36 @@
     </StackPanel>
    </Button>
   </UniformGrid>
-  <Border Grid.Row="2" CornerRadius="16" Padding="12" Background="{StaticResource MediaBackground}" Margin="0,8,0,0">
-   <Grid RowDefinitions="*,28,24,80,Auto,Auto">
-     <Grid ColumnDefinitions="Auto,*" MinHeight="90">
-      <Border Width="{Binding $self.Bounds.Height}" MaxWidth="280" MaxHeight="280" CornerRadius="16" Background="{DynamicResource CanvasBrush}" ClipToBounds="True">
-       <Grid>
-        <icons:MaterialIcon Kind="Music" Width="48" Height="48" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding !HasArtwork}"/>
-        <Image Source="{Binding AlbumArtwork}" Stretch="UniformToFill" IsVisible="{Binding HasArtwork}"/>
-       </Grid>
-      </Border>
-      <StackPanel Grid.Column="1" Margin="24,0,0,0" Spacing="4" VerticalAlignment="Center"><TextBlock Text="Now playing" Classes="muted"/><TextBlock Text="{Binding TrackName}" FontSize="28" FontWeight="Bold" TextTrimming="CharacterEllipsis"/><TextBlock Text="{Binding ArtistName}" FontSize="18" TextTrimming="CharacterEllipsis"/></StackPanel>
+  <Border Grid.Row="2" CornerRadius="16" ClipToBounds="True" Background="{StaticResource MediaBackground}" Margin="0,8,0,0">
+   <Grid>
+    <Image Source="{Binding AlbumArtwork}" Stretch="UniformToFill" IsVisible="{Binding HasArtwork}" IsHitTestVisible="False"/>
+    <Border IsVisible="{Binding HasArtwork}" IsHitTestVisible="False">
+     <Border.Background>
+      <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,0%">
+       <GradientStop Color="#D80B1119" Offset="0"/>
+       <GradientStop Color="#650B1119" Offset="0.55"/>
+       <GradientStop Color="#180B1119" Offset="1"/>
+      </LinearGradientBrush>
+     </Border.Background>
+    </Border>
+    <Border IsVisible="{Binding HasArtwork}" IsHitTestVisible="False">
+     <Border.Background>
+      <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
+       <GradientStop Color="#300B1119" Offset="0"/>
+       <GradientStop Color="#780B1119" Offset="0.45"/>
+       <GradientStop Color="#F00B1119" Offset="1"/>
+      </LinearGradientBrush>
+     </Border.Background>
+    </Border>
+    <Grid RowDefinitions="*,28,24,80,Auto,Auto" Margin="12">
+     <Grid MinHeight="90">
+      <icons:MaterialIcon Kind="Music" Width="64" Height="64" Margin="0,0,16,0" HorizontalAlignment="Right" VerticalAlignment="Center"
+                          Foreground="#AEBDE6" Opacity="0.3" IsVisible="{Binding !HasArtwork}" IsHitTestVisible="False"/>
+      <StackPanel Margin="8,0" Spacing="4" VerticalAlignment="Center">
+       <TextBlock Text="Now playing" Classes="muted"/>
+       <TextBlock Text="{Binding TrackName}" FontSize="28" FontWeight="Bold" TextTrimming="CharacterEllipsis"/>
+       <TextBlock Text="{Binding ArtistName}" FontSize="18" TextTrimming="CharacterEllipsis"/>
+      </StackPanel>
      </Grid>
      <ProgressBar Grid.Row="1" Value="{Binding ProgressPercent}" Minimum="0" Maximum="100" Height="6" Foreground="#1ED760" VerticalAlignment="Center" AutomationProperties.Name="Playback progress"/>
      <Grid Grid.Row="2" ColumnDefinitions="*,Auto"><TextBlock Text="{Binding Elapsed}" FontSize="14"/><TextBlock Grid.Column="1" Text="{Binding Duration}" FontSize="14"/></Grid>
@@ -79,6 +99,7 @@
      <TextBlock Grid.Row="4" Text="{Binding DeviceLabel}" Foreground="#1ED760" Margin="0,12,0,0" TextWrapping="Wrap"/>
      <TextBlock Grid.Row="5" Text="{Binding PlaybackError}" TextWrapping="Wrap" FontSize="13"/>
     </Grid>
+   </Grid>
   </Border>
   <Border Grid.Row="1" Grid.RowSpan="2" CornerRadius="16" Padding="16" Background="{StaticResource MediaBackground}" IsVisible="{Binding IsBrowsing}">
    <Grid RowDefinitions="80,Auto,*,56">
