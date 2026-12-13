@@ -16,8 +16,8 @@ public partial class SmartDeviceViewModel : ViewModelBase, IDisposable
 {
     private readonly ISmartDeviceService _smartDeviceService;
     private readonly CancellationTokenSource _lifetime = new();
-    private readonly DispatcherTimer _refreshTimer;
     private readonly DispatcherTimer _brightnessTimer;
+    private bool _acceptListResult;
     private int? _pendingBrightness;
     private bool _isApplyingState;
     private bool _isDisposed;
@@ -97,15 +97,12 @@ public partial class SmartDeviceViewModel : ViewModelBase, IDisposable
         _brightnessTimer.Tick += async (_, _) => await ApplyPendingBrightnessAsync();
 
         UpdateState(model);
-
-        _refreshTimer = new DispatcherTimer
-        {
-            Interval = TimeSpan.FromSeconds(30)
-        };
-
-        _refreshTimer.Tick += async (_, _) => await RefreshAsync();
-        _refreshTimer.Start();
     }
+
+    // A command can finish before an older list request returns.
+    internal void BeginListRefresh() => _acceptListResult = !IsLoading;
+
+    internal bool CanApplyListResult => _acceptListResult && !IsLoading && !_pendingBrightness.HasValue;
 
     public void UpdateState(SmartDeviceModel model)
     {
@@ -183,6 +180,7 @@ public partial class SmartDeviceViewModel : ViewModelBase, IDisposable
             return;
         }
 
+        _acceptListResult = false;
         IsLoading = true;
         Status = desiredPower.HasValue || desiredBrightness.HasValue || preset != null ? "Updating…" : "Refreshing…";
 
@@ -265,7 +263,6 @@ public partial class SmartDeviceViewModel : ViewModelBase, IDisposable
 
         _isDisposed = true;
 
-        _refreshTimer.Stop();
         CancelPendingBrightness();
         _lifetime.Cancel();
         _lifetime.Dispose();

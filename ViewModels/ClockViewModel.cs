@@ -137,11 +137,7 @@ public partial class ClockViewModel : ViewModelBase, IDisposable
         {
             Interval = TimeSpan.FromMinutes(1)
         };
-        _devicesTimer.Tick += async (_, _) =>
-        {
-            if (RefreshDevicesCommand.CanExecute(null))
-                await RefreshDevicesCommand.ExecuteAsync(null);
-        };
+        _devicesTimer.Tick += async (_, _) => await LoadDevicesAsync();
 
         _reconnectTimer.Tick += (_, _) =>
         {
@@ -149,7 +145,7 @@ public partial class ClockViewModel : ViewModelBase, IDisposable
             if (_isDisposed || !NetworkInterface.GetIsNetworkAvailable()) return;
             _ = UpdateWeatherAsync();
             _ = UpdateCalendarAsync();
-            _ = RefreshDevicesAsync();
+            _ = LoadDevicesAsync();
             Spotify.OnNetworkRestored();
         };
         NetworkChange.NetworkAvailabilityChanged += OnNetworkChanged;
@@ -280,32 +276,38 @@ public partial class ClockViewModel : ViewModelBase, IDisposable
     }
 
     [RelayCommand]
-    private async Task RefreshDevicesAsync()
+    private Task RefreshDevicesAsync() => LoadDevicesAsync(showLoading: true);
+
+    private async Task LoadDevicesAsync(bool showLoading = false)
     {
         if (_isDisposed || _isUpdatingDevices) 
             return;
         
         _isUpdatingDevices = true;
-        _deviceLoadStatus = "Loading devices…";
-        OnPropertyChanged(nameof(PlugAvailability));
+        if (showLoading)
+        {
+            _deviceLoadStatus = "Loading devices…";
+            OnPropertyChanged(nameof(PlugAvailability));
+        }
         try
         {
+            foreach (var device in SmartDevices) device.BeginListRefresh();
             var devices = await _smartDeviceService.GetDevicesAsync(_cancellationTokenSource.Token);
             
             if (_isDisposed) 
                 return;
 
             // Keep existing view models so their in-flight power commands remain valid.
-            foreach (var device in SmartDevices.Where(d => !devices.Any(m => m.Id == d.Id)).ToArray())
+            foreach (var device in SmartDevices.Where(d => d.CanApplyListResult && !devices.Any(m => m.Id == d.Id)).ToArray())
                 SmartDevices.Remove(device);
             
             foreach (var model in devices)
             {
                 var existing = SmartDevices.FirstOrDefault(d => d.Id == model.Id);
-                if (existing != null)
-                    existing.UpdateState(model);
-                else
+                if (existing == null)
                     SmartDevices.Add(new SmartDeviceViewModel(model, _smartDeviceService));
+                else if (existing.CanApplyListResult)
+                    existing.UpdateState(model);
             }
             _deviceLoadStatus = null;
             _devicesTimer.Interval = TimeSpan.FromMinutes(1);

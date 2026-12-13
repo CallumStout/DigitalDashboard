@@ -95,7 +95,7 @@ keeping the current track visible.
 
 ## Smart plug
 
-The Plugs page shows a vertically scrollable list of device cards with power controls and retry for unavailable devices. The homepage summary shows confirmed on/off counts and unknown states, with a View plugs shortcut. ISmartDeviceService loads configured devices from `/api/devices` at startup and every minute, adding or removing cards automatically. Each SmartDeviceViewModel refreshes its state every 30 seconds and skips list-driven state updates while its own request is running. The page's Refresh button reloads the device list manually. Device timers and requests are cleaned up when the dashboard closes.
+The Plugs page shows a vertically scrollable list of device cards with power controls and retry for unavailable devices. The homepage summary shows confirmed on/off counts and unknown states, with a View plugs shortcut. ISmartDeviceService loads configured devices from `/api/devices` at startup and every minute, adding or removing cards automatically. The same request updates light and plug states in the background without disabling their controls. If a device command overlaps the refresh, the dashboard ignores the older list result for that device. The page's Refresh button reloads the device list manually. Timers and requests are cleaned up when the dashboard closes.
 
 The existing plug connection uses a local HTTP bridge at `http://127.0.0.1:8765/`.
 This is a bridge API, not a direct connection to the Tapo device. The bridge must
@@ -119,10 +119,7 @@ The rectangular device tiles show a 1–100% brightness slider only when `bright
 Slider changes are sent after a 500 ms pause, coalescing intermediate values; power and preset commands cancel any pending slider change. Controls are disabled during requests and unavailable states.
 The current bridge does not return the current brightness, so the slider is labelled **Set brightness** and starts with a target of 50% without sending it. Successful presets update that target to 30% or 100%; external brightness changes cannot currently be reflected in the slider.
 
-Individual states refresh every 30 seconds. Each Retry button refreshes its unavailable device
-manually. Power controls are disabled until a valid state has loaded and while
-requests are running. Failed requests show an unavailable status; a successful
-refresh restores control. Pending requests and polling stop when the app closes.
+Each Retry button checks one unavailable device. Controls stay disabled until a valid state loads and while the dashboard applies a power, brightness or preset change. A successful refresh restores control after a failed command.
 
 ## Run locally
 
