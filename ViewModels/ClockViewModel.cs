@@ -85,8 +85,11 @@ public partial class ClockViewModel : ViewModelBase, IDisposable
 
     private void ChangeWeatherLocation(int offset)
     {
-        if (WeatherLocations.Count < 2) return;
+        if (WeatherLocations.Count < 2) 
+            return;
+
         _weatherLocationIndex = (_weatherLocationIndex + offset + WeatherLocations.Count) % WeatherLocations.Count;
+        
         OnPropertyChanged(nameof(SelectedWeatherLocation));
         OnPropertyChanged(nameof(WeatherLocationPosition));
     }
@@ -141,21 +144,26 @@ public partial class ClockViewModel : ViewModelBase, IDisposable
         _reconnectTimer.Tick += (_, _) =>
         {
             _reconnectTimer.Stop();
-            if (_isDisposed || !NetworkInterface.GetIsNetworkAvailable()) return;
+
+            if (_isDisposed || !NetworkInterface.GetIsNetworkAvailable()) 
+                return;
+
             _ = UpdateWeatherAsync();
             _ = UpdateCalendarAsync();
             _deviceRefresh.RequestRefresh();
             Spotify.OnNetworkRestored();
             Fitness.OnNetworkRestored();
         };
+
         NetworkChange.NetworkAvailabilityChanged += OnNetworkChanged;
         NetworkChange.NetworkAddressChanged += OnNetworkChanged;
 
-        // Internet access can return without a change to the local network interface.
         _retryTimer.Tick += (_, _) =>
         {
             if (_failedLocations.Count > 0) _ = UpdateWeatherAsync(retryOnly: true);
+
             if (_calendarNeedsRetry) _ = UpdateCalendarAsync();
+
             Spotify.RetryFailedLibrary();
         };
         _retryTimer.Start();
@@ -169,10 +177,11 @@ public partial class ClockViewModel : ViewModelBase, IDisposable
 
     private void OnNetworkChanged(object? sender, EventArgs args)
     {
-        // A single Wi-Fi reconnect can raise several events on worker threads.
         Dispatcher.UIThread.Post(() =>
         {
-            if (_isDisposed) return;
+            if (_isDisposed) 
+                return;
+
             _reconnectTimer.Stop();
             _reconnectTimer.Start();
         });
@@ -230,6 +239,7 @@ public partial class ClockViewModel : ViewModelBase, IDisposable
             if (!_isDisposed)
             {
                 location.SetUnavailable();
+
                 if (IsConnectionFailure(exception)) _failedLocations.Add(location);
                 else _failedLocations.Remove(location);
             }
@@ -293,19 +303,21 @@ public partial class ClockViewModel : ViewModelBase, IDisposable
                 return false;
             }
 
-            // Keep existing view models so their in-flight power commands remain valid.
             foreach (var device in SmartDevices.Where(d => d.CanApplyListResult && !devices.Any(m => m.Id == d.Id)).ToArray())
                 SmartDevices.Remove(device);
             
             foreach (var model in devices)
             {
                 var existing = SmartDevices.FirstOrDefault(d => d.Id == model.Id);
+                
                 if (existing == null)
                     SmartDevices.Add(new SmartDeviceViewModel(model, _smartDeviceService));
+
                 else if (existing.CanApplyListResult)
                     existing.UpdateState(model);
             }
             _deviceLoadStatus = null;
+
             return true;
         }
         catch (OperationCanceledException) when (_isDisposed)
@@ -334,7 +346,6 @@ public partial class ClockViewModel : ViewModelBase, IDisposable
 
     private void OnDevicesChanged(object? sender, NotifyCollectionChangedEventArgs e)
     {
-        // Reconcile subscriptions for additions, removals and Collection.Clear().
         foreach (var device in _trackedDevices.Where(d => !SmartDevices.Contains(d)).ToArray())
         {
             device.PropertyChanged -= OnPlugChanged;
@@ -357,7 +368,7 @@ public partial class ClockViewModel : ViewModelBase, IDisposable
         {
             return;
         }
-        // Retain known lights through temporary outages that omit capabilities.
+
         foreach (var light in OverviewLights.Where(light => !SmartDevices.Contains(light)).ToArray())
             OverviewLights.Remove(light);
 
@@ -400,11 +411,13 @@ public partial class ClockViewModel : ViewModelBase, IDisposable
         _calendarTimer.Stop();
         _deviceRefresh.Dispose();
         SmartDevices.CollectionChanged -= OnDevicesChanged;
+
         foreach (var plug in _trackedDevices)
         {
             plug.PropertyChanged -= OnPlugChanged;
             plug.Dispose();
         }
+        
         _trackedDevices.Clear();
         _cancellationTokenSource.Cancel();
         _cancellationTokenSource.Dispose();

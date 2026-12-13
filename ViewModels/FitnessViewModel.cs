@@ -77,14 +77,15 @@ public partial class FitnessViewModel : ViewModelBase, IDisposable
         }
 
         var complete = data is (not null, not null, not null, not null, not null);
+        
         ApplyResponse(data, !complete);
+        
         return complete;
     }
 
     private void ApplyResponse(GarminFitness data, bool retry)
     {
         var now = DateTime.Now;
-        // Only carry daily readings across failed requests within the same day.
         var previous = _readingDate == now.Date ? _previous : null;
         var readings = new GarminFitness(
             data.Summary ?? previous?.Summary,
@@ -99,8 +100,10 @@ public partial class FitnessViewModel : ViewModelBase, IDisposable
 
         var sync = GetWatchSync(readings.Summary?.LastSyncTimestampGMT ?? default);
         var oldSync = sync.HasValue && now - sync.Value >= TimeSpan.FromMinutes(30);
+
         IsStale = retry || oldSync;
         WatchSync = sync.HasValue ? $"Watch synced {sync:d MMM HH:mm}" : "Watch sync unknown";
+
         if (oldSync)
         {
             WatchSync += " · Stale";
@@ -110,10 +113,12 @@ public partial class FitnessViewModel : ViewModelBase, IDisposable
         {
             var unavailable = data is (null, null, null, null, null) ? "Garmin offline" : "Partial update";
             Status = $"{unavailable} · Retrying in 1 min";
+           
             if (readings != data)
             {
                 Status += " · Showing saved data";
             }
+
             return;
         }
 
@@ -142,6 +147,7 @@ public partial class FitnessViewModel : ViewModelBase, IDisposable
     private void UpdateFitness(GarminFitness data)
     {
         var summary = data.Summary;
+
         Steps = summary?.TotalSteps?.ToString("N0") ?? Missing;
         Goal = summary?.DailyStepGoal?.ToString("N0") ?? Missing;
         StepProgress = summary?.DailyStepGoal is > 0 && summary.TotalSteps.HasValue
@@ -153,9 +159,11 @@ public partial class FitnessViewModel : ViewModelBase, IDisposable
         var battery = data.BodyBattery?
             .SelectMany(day => day?.BodyBatteryValuesArray ?? [])
             .LastOrDefault(sample => sample is [_, >= 0 and <= 100, ..]);
+
         BodyBattery = (battery?[1] ?? summary?.BodyBatteryMostRecentValue)?.ToString() ?? Missing;
 
         var sleep = data.Sleep?.DailySleepDTO;
+
         SleepScore = sleep?.SleepScores?.Overall?.Value?.ToString() ?? Missing;
         SleepDuration = sleep?.SleepTimeSeconds is int seconds
             ? $"{seconds / 3600}h {seconds / 60 % 60:D2}m"
@@ -174,6 +182,7 @@ public partial class FitnessViewModel : ViewModelBase, IDisposable
         RecentActivities = recent.Select(activity => new FitnessActivity(
             activity.ActivityName ?? "Activity", FormatDate(activity.StartTimeLocal),
             FormatDistance(activity.Distance), FormatDuration(activity.Duration))).ToArray();
+
         ActivityMessage = activities == null ? "Activities unavailable" : "No recent activities";
 
         var run = recent.FirstOrDefault(activity => activity.ActivityType?.TypeKey is string key
@@ -208,6 +217,7 @@ public partial class FitnessViewModel : ViewModelBase, IDisposable
         }
 
         var time = TimeSpan.FromSeconds(Math.Round(seconds.Value));
+        
         return time.TotalHours >= 1
             ? $"{(int)time.TotalHours}:{time.Minutes:D2}:{time.Seconds:D2}"
             : $"{time.Minutes}:{time.Seconds:D2}";
