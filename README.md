@@ -21,6 +21,13 @@ included. Weather details and agenda lists scroll independently with touch inert
 mouse dragging also works for touch drivers that report mouse input. Calendar
 entries include their start time or an all-day label.
 
+After network availability or address changes, the dashboard waits three seconds
+for the connection to settle, then refreshes weather, calendar, devices and Spotify.
+If internet access returns without a network notification, a 30-second timer
+retries weather and calendar connection failures and failed Spotify library loads
+while browsing. Failed device list loads also retry every 30 seconds. Recovery
+only reads state and never replays device or playback commands.
+
 The overview Lights card shows configured bulbs with individual power controls.
 One bulb fills the card width; multiple bulbs appear in two columns and scroll
 when needed. Climate and Security each show a connection placeholder with a return

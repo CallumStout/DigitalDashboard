@@ -56,7 +56,10 @@ public class GoogleCalendarService : ICalendarService
         request.SingleEvents = true;
         request.OrderBy = EventsResource.ListRequest.OrderByEnum.StartTime;
 
-        var response = await request.ExecuteAsync(cancellationToken);
+        // Bound stalled reads without imposing a deadline on interactive sign-in.
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeout.CancelAfter(TimeSpan.FromSeconds(20));
+        var response = await request.ExecuteAsync(timeout.Token);
 
         var events = (response.Items ?? [])
             .Select(item => new CalendarEventModel

@@ -11,6 +11,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Net.Http;
+using System.Net.NetworkInformation;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
@@ -28,6 +29,10 @@ public partial class ClockViewModel : ViewModelBase, IDisposable
     private readonly DispatcherTimer _timer;
     private readonly DispatcherTimer _weatherTimer;
     private readonly DispatcherTimer _devicesTimer;
+    private readonly DispatcherTimer _reconnectTimer = new() { Interval = TimeSpan.FromSeconds(3) };
+    private readonly DispatcherTimer _retryTimer = new() { Interval = TimeSpan.FromSeconds(30) };
+    private readonly HashSet<WeatherLocationViewModel> _failedLocations = [];
+    private bool _calendarNeedsRetry;
     private readonly CancellationTokenSource _cancellationTokenSource = new();
     private bool _isUpdatingWeather;
     private bool _isUpdatingCalendar;
@@ -138,12 +143,44 @@ public partial class ClockViewModel : ViewModelBase, IDisposable
                 await RefreshDevicesCommand.ExecuteAsync(null);
         };
 
+        _reconnectTimer.Tick += (_, _) =>
+        {
+            _reconnectTimer.Stop();
+            if (_isDisposed || !NetworkInterface.GetIsNetworkAvailable()) return;
+            _ = UpdateWeatherAsync();
+            _ = UpdateCalendarAsync();
+            _ = RefreshDevicesAsync();
+            Spotify.OnNetworkRestored();
+        };
+        NetworkChange.NetworkAvailabilityChanged += OnNetworkChanged;
+        NetworkChange.NetworkAddressChanged += OnNetworkChanged;
+
+        // Internet access can return without a change to the local network interface.
+        _retryTimer.Tick += (_, _) =>
+        {
+            if (_failedLocations.Count > 0) _ = UpdateWeatherAsync(retryOnly: true);
+            if (_calendarNeedsRetry) _ = UpdateCalendarAsync();
+            Spotify.RetryFailedLibrary();
+        };
+        _retryTimer.Start();
+
         _ = UpdateCalendarAsync();
         _calendarTimer.Start();
         _ = UpdateWeatherAsync();
         _weatherTimer.Start();
         _ = RefreshDevicesCommand.ExecuteAsync(null);
         _devicesTimer.Start();
+    }
+
+    private void OnNetworkChanged(object? sender, EventArgs args)
+    {
+        // A single Wi-Fi reconnect can raise several events on worker threads.
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (_isDisposed) return;
+            _reconnectTimer.Stop();
+            _reconnectTimer.Start();
+        });
     }
 
     private void UpdateClock()
@@ -155,7 +192,7 @@ public partial class ClockViewModel : ViewModelBase, IDisposable
         Date = now.ToString("dddd, dd MMMM");
     }
 
-    private async Task UpdateWeatherAsync()
+    private async Task UpdateWeatherAsync(bool retryOnly = false)
     {
         if (_isUpdatingWeather || _isDisposed)
         {
@@ -166,7 +203,8 @@ public partial class ClockViewModel : ViewModelBase, IDisposable
 
         try
         {
-            await Task.WhenAll(WeatherLocations.Select(UpdateLocationWeatherAsync));
+            var locations = retryOnly ? _failedLocations.ToArray() : WeatherLocations;
+            await Task.WhenAll(locations.Select(UpdateLocationWeatherAsync));
         }
         finally
         {
@@ -183,22 +221,29 @@ public partial class ClockViewModel : ViewModelBase, IDisposable
             if (!_isDisposed)
             {
                 location.Update(weather);
+                _failedLocations.Remove(location);
             }
         }
         catch (OperationCanceledException) when (_isDisposed)
         {
         }
         catch (Exception exception) when (exception is HttpRequestException
-            or OperationCanceledException or JsonException or InvalidDataException)
+            or OperationCanceledException or TimeoutException or JsonException or IOException or InvalidDataException)
         {
             Debug.WriteLine($"Unable to update weather for {location.Name}: {exception.Message}");
 
             if (!_isDisposed)
             {
                 location.SetUnavailable();
+                if (IsConnectionFailure(exception)) _failedLocations.Add(location);
+                else _failedLocations.Remove(location);
             }
         }
     }
+
+    private static bool IsConnectionFailure(Exception error) => error.GetBaseException() is
+        System.Net.Sockets.SocketException or TimeoutException or HttpIOException
+        || error is HttpRequestException { StatusCode: null } or OperationCanceledException;
 
     private async Task UpdateCalendarAsync()
     {
@@ -213,6 +258,7 @@ public partial class ClockViewModel : ViewModelBase, IDisposable
         {
             CalendarEvents = await _calendarService.GetUpcomingEventsAsync(
                 _cancellationTokenSource.Token);
+            _calendarNeedsRetry = false;
         }
         catch (OperationCanceledException) when (_isDisposed)
         {
@@ -220,6 +266,7 @@ public partial class ClockViewModel : ViewModelBase, IDisposable
         catch (Exception exception)
         {
             Debug.WriteLine($"Unable to update calendar: {exception.Message}");
+            _calendarNeedsRetry = IsConnectionFailure(exception);
         }
         finally
         {
@@ -261,13 +308,18 @@ public partial class ClockViewModel : ViewModelBase, IDisposable
                     SmartDevices.Add(new SmartDeviceViewModel(model, _smartDeviceService));
             }
             _deviceLoadStatus = null;
+            _devicesTimer.Interval = TimeSpan.FromMinutes(1);
         }
         catch (OperationCanceledException) when (_isDisposed) { }
         catch (Exception exception)
         {
             Debug.WriteLine($"Unable to load smart devices: {exception.Message}");
             
-            if (!_isDisposed) _deviceLoadStatus = "Devices unavailable · Refresh to retry";
+            if (!_isDisposed)
+            {
+                _deviceLoadStatus = "Devices unavailable · Retrying automatically";
+                _devicesTimer.Interval = _retryTimer.Interval;
+            }
         }
         finally
         {
@@ -337,6 +389,10 @@ public partial class ClockViewModel : ViewModelBase, IDisposable
         }
 
         _isDisposed = true;
+        NetworkChange.NetworkAvailabilityChanged -= OnNetworkChanged;
+        NetworkChange.NetworkAddressChanged -= OnNetworkChanged;
+        _reconnectTimer.Stop();
+        _retryTimer.Stop();
         _timer.Stop();
         _weatherTimer.Stop();
         _calendarTimer.Stop();

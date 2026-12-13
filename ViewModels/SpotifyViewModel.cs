@@ -265,6 +265,17 @@ public partial class SpotifyViewModel : ObservableObject, IDisposable
 
     [RelayCommand]
     private Task RefreshAsync() => UpdateAsync();
+
+    internal void OnNetworkRestored()
+    {
+        _ = RefreshAsync();
+        RetryFailedLibrary();
+    }
+
+    internal void RetryFailedLibrary()
+    {
+        if (IsBrowsing && LibraryFailed) _ = LoadLibraryAsync();
+    }
     
     [RelayCommand(CanExecute = nameof(CanControl))]
     private Task TogglePlaybackAsync() => CanControl()
