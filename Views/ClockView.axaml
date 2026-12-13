@@ -172,6 +172,12 @@
                                 <TextBlock Text="Media"/>
                             </StackPanel>
                         </Button>
+                        <Button Classes="nav" Click="Navigate" Tag="Fitness" AutomationProperties.Name="Fitness">
+                            <StackPanel Orientation="Horizontal" Spacing="5">
+                                <icons:MaterialIcon Kind="Run" Width="17" Height="17"/>
+                                <TextBlock Text="Fitness"/>
+                            </StackPanel>
+                        </Button>
                         <Button Classes="nav" Click="Navigate" Tag="Climate" AutomationProperties.Name="Climate">
                             <StackPanel Orientation="Horizontal" Spacing="5">
                                 <icons:MaterialIcon Kind="Thermometer" Width="17" Height="17"/>
@@ -540,6 +546,7 @@
                            HorizontalAlignment="Center" VerticalAlignment="Center"/>
             </Grid>
             <views:MediaView x:Name="MediaPanel" Grid.Column="1" Margin="0,10,0,0" DataContext="{Binding Spotify}" IsVisible="False"/>
+            <views:FitnessView x:Name="FitnessPanel" Grid.Column="1" Margin="10,10,12,12" DataContext="{Binding Fitness}" IsVisible="False"/>
             <Border x:Name="FeaturePanel" Grid.Column="1" Classes="card overviewCard" Margin="8,10,8,8" IsVisible="False">
                 <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="16" MaxWidth="400">
                     <TextBlock x:Name="FeatureTitle" FontSize="28" FontWeight="Bold" TextAlignment="Center"/>

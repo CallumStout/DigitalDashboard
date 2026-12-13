@@ -28,7 +28,7 @@ public partial class ClockViewModel : ViewModelBase, IDisposable
     private readonly DispatcherTimer _calendarTimer;
     private readonly DispatcherTimer _timer;
     private readonly DispatcherTimer _weatherTimer;
-    private readonly DispatcherTimer _devicesTimer;
+    private readonly RefreshScheduler _deviceRefresh;
     private readonly DispatcherTimer _reconnectTimer = new() { Interval = TimeSpan.FromSeconds(3) };
     private readonly DispatcherTimer _retryTimer = new() { Interval = TimeSpan.FromSeconds(30) };
     private readonly HashSet<WeatherLocationViewModel> _failedLocations = [];
@@ -36,7 +36,6 @@ public partial class ClockViewModel : ViewModelBase, IDisposable
     private readonly CancellationTokenSource _cancellationTokenSource = new();
     private bool _isUpdatingWeather;
     private bool _isUpdatingCalendar;
-    private bool _isUpdatingDevices;
     private bool _isDisposed;
 
     [ObservableProperty]
@@ -70,6 +69,7 @@ public partial class ClockViewModel : ViewModelBase, IDisposable
     private string? _deviceLoadStatus;
 
     public SpotifyViewModel Spotify { get; }
+    public FitnessViewModel Fitness { get; }
 
     public bool HasNoWeatherLocations => WeatherLocations.Count == 0;
     public bool HasMultipleWeatherLocations => WeatherLocations.Count > 1;
@@ -94,7 +94,9 @@ public partial class ClockViewModel : ViewModelBase, IDisposable
 
     public bool HasNoCalendarEvents => CalendarEvents.Count == 0;
 
-    public ClockViewModel(IClockService clockService, IWeatherService weatherService, AppSettings settings, ICalendarService calendarService, ISmartDeviceService smartDeviceService, SpotifyViewModel spotifyViewModel)
+    public ClockViewModel(IClockService clockService, IWeatherService weatherService, AppSettings settings,
+        ICalendarService calendarService, ISmartDeviceService smartDeviceService, SpotifyViewModel spotifyViewModel,
+        FitnessViewModel fitnessViewModel)
     {
         _clockService = clockService;
         _weatherService = weatherService;
@@ -102,6 +104,7 @@ public partial class ClockViewModel : ViewModelBase, IDisposable
         _smartDeviceService = smartDeviceService;
 
         Spotify = spotifyViewModel;
+        Fitness = fitnessViewModel;
 
         WeatherLocations = settings.WeatherLocations
             .Select(location => new WeatherLocationViewModel(location))
@@ -133,11 +136,7 @@ public partial class ClockViewModel : ViewModelBase, IDisposable
 
         _calendarTimer.Tick += async (_, _) => await UpdateCalendarAsync();
 
-        _devicesTimer = new DispatcherTimer
-        {
-            Interval = TimeSpan.FromMinutes(1)
-        };
-        _devicesTimer.Tick += async (_, _) => await LoadDevicesAsync();
+        _deviceRefresh = new RefreshScheduler(TimeSpan.FromMinutes(1), _retryTimer.Interval, LoadDevicesAsync);
 
         _reconnectTimer.Tick += (_, _) =>
         {
@@ -145,8 +144,9 @@ public partial class ClockViewModel : ViewModelBase, IDisposable
             if (_isDisposed || !NetworkInterface.GetIsNetworkAvailable()) return;
             _ = UpdateWeatherAsync();
             _ = UpdateCalendarAsync();
-            _ = LoadDevicesAsync();
+            _deviceRefresh.RequestRefresh();
             Spotify.OnNetworkRestored();
+            Fitness.OnNetworkRestored();
         };
         NetworkChange.NetworkAvailabilityChanged += OnNetworkChanged;
         NetworkChange.NetworkAddressChanged += OnNetworkChanged;
@@ -165,7 +165,6 @@ public partial class ClockViewModel : ViewModelBase, IDisposable
         _ = UpdateWeatherAsync();
         _weatherTimer.Start();
         _ = RefreshDevicesCommand.ExecuteAsync(null);
-        _devicesTimer.Start();
     }
 
     private void OnNetworkChanged(object? sender, EventArgs args)
@@ -275,15 +274,10 @@ public partial class ClockViewModel : ViewModelBase, IDisposable
         OnPropertyChanged(nameof(HasNoCalendarEvents));
     }
 
-    [RelayCommand]
-    private Task RefreshDevicesAsync() => LoadDevicesAsync(showLoading: true);
+    public IAsyncRelayCommand RefreshDevicesCommand => _deviceRefresh.RefreshCommand;
 
-    private async Task LoadDevicesAsync(bool showLoading = false)
+    private async Task<bool> LoadDevicesAsync(bool showLoading)
     {
-        if (_isDisposed || _isUpdatingDevices) 
-            return;
-        
-        _isUpdatingDevices = true;
         if (showLoading)
         {
             _deviceLoadStatus = "Loading devices…";
@@ -294,8 +288,10 @@ public partial class ClockViewModel : ViewModelBase, IDisposable
             foreach (var device in SmartDevices) device.BeginListRefresh();
             var devices = await _smartDeviceService.GetDevicesAsync(_cancellationTokenSource.Token);
             
-            if (_isDisposed) 
-                return;
+            if (_isDisposed)
+            {
+                return false;
+            }
 
             // Keep existing view models so their in-flight power commands remain valid.
             foreach (var device in SmartDevices.Where(d => d.CanApplyListResult && !devices.Any(m => m.Id == d.Id)).ToArray())
@@ -310,9 +306,12 @@ public partial class ClockViewModel : ViewModelBase, IDisposable
                     existing.UpdateState(model);
             }
             _deviceLoadStatus = null;
-            _devicesTimer.Interval = TimeSpan.FromMinutes(1);
+            return true;
         }
-        catch (OperationCanceledException) when (_isDisposed) { }
+        catch (OperationCanceledException) when (_isDisposed)
+        {
+            return false;
+        }
         catch (Exception exception)
         {
             Debug.WriteLine($"Unable to load smart devices: {exception.Message}");
@@ -320,17 +319,15 @@ public partial class ClockViewModel : ViewModelBase, IDisposable
             if (!_isDisposed)
             {
                 _deviceLoadStatus = "Devices unavailable · Retrying automatically";
-                _devicesTimer.Interval = _retryTimer.Interval;
             }
+            return false;
         }
         finally
         {
-            _isUpdatingDevices = false;
-            
             if (!_isDisposed)
             {
                 OnPropertyChanged(nameof(PlugAvailability));
-                UpdateOverviewLights();
+                UpdateOverviewLights(refreshCompleted: true);
             }
         }
     }
@@ -354,9 +351,12 @@ public partial class ClockViewModel : ViewModelBase, IDisposable
         UpdateOverviewLights();
     }
 
-    private void UpdateOverviewLights()
+    private void UpdateOverviewLights(bool refreshCompleted = false)
     {
-        if (_isUpdatingDevices || _isDisposed) return;
+        if (_isDisposed || (_deviceRefresh.IsRunning && !refreshCompleted))
+        {
+            return;
+        }
         // Retain known lights through temporary outages that omit capabilities.
         foreach (var light in OverviewLights.Where(light => !SmartDevices.Contains(light)).ToArray())
             OverviewLights.Remove(light);
@@ -398,7 +398,7 @@ public partial class ClockViewModel : ViewModelBase, IDisposable
         _timer.Stop();
         _weatherTimer.Stop();
         _calendarTimer.Stop();
-        _devicesTimer.Stop();
+        _deviceRefresh.Dispose();
         SmartDevices.CollectionChanged -= OnDevicesChanged;
         foreach (var plug in _trackedDevices)
         {

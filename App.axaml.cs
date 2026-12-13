@@ -48,6 +48,12 @@ namespace DigitalDashboard
                     client.Timeout = TimeSpan.FromSeconds(10);
                 });
 
+                services.AddHttpClient<IGarminService, GarminService>(client =>
+                {
+                    client.BaseAddress = new Uri("http://127.0.0.1:8766/");
+                    client.Timeout = TimeSpan.FromSeconds(10);
+                });
+
                 // Spotify services
                 services.AddSingleton<SpotifyAuthenticationService>(_ =>
                     new SpotifyAuthenticationService(LoadSpotifyClientId()));
@@ -57,6 +63,7 @@ namespace DigitalDashboard
                 // Register our ViewModel
                 services.AddTransient<ClockViewModel>();
                 services.AddSingleton<SpotifyViewModel>();
+                services.AddSingleton<FitnessViewModel>();
 
                 var serviceProvider = services.BuildServiceProvider();
 

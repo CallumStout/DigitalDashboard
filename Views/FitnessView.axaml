@@ -1,0 +1,155 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:DigitalDashboard.ViewModels"
+             xmlns:icons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+             x:Class="DigitalDashboard.Views.FitnessView"
+             x:DataType="vm:FitnessViewModel">
+    <UserControl.Styles>
+        <Style Selector="TextBlock.reading">
+            <Setter Property="FontSize" Value="23"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+        </Style>
+        <Style Selector="Grid.metric">
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="ColumnSpacing" Value="8"/>
+        </Style>
+        <Style Selector="Grid.metric TextBlock">
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+    </UserControl.Styles>
+
+    <Grid RowDefinitions="48,*" RowSpacing="10">
+        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
+            <TextBlock Text="Fitness" FontSize="26" FontWeight="Bold" VerticalAlignment="Center"/>
+            <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                <TextBlock Text="{Binding Status}" Classes="muted" TextAlignment="Right" TextTrimming="CharacterEllipsis"/>
+                <TextBlock Text="{Binding WatchSync}" Classes="muted" Classes.stale="{Binding IsStale}" TextAlignment="Right">
+                    <TextBlock.Styles>
+                        <Style Selector="TextBlock.stale">
+                            <Setter Property="Foreground" Value="{DynamicResource SecondaryBrush}"/>
+                        </Style>
+                    </TextBlock.Styles>
+                </TextBlock>
+            </StackPanel>
+            <Button Grid.Column="2" Classes="skyControl" Command="{Binding RefreshCommand}" Width="130"
+                    AutomationProperties.Name="Refresh Garmin data">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                    <icons:MaterialIcon Kind="Refresh" Width="20" Height="20"/>
+                    <TextBlock Text="Refresh" IsVisible="{Binding !RefreshCommand.IsRunning}"/>
+                    <TextBlock Text="Checking…" IsVisible="{Binding RefreshCommand.IsRunning}"/>
+                </StackPanel>
+            </Button>
+        </Grid>
+
+        <Grid Grid.Row="1" ColumnDefinitions="2*,3*" ColumnSpacing="10">
+            <Grid RowDefinitions="1.2*,1.8*,*" RowSpacing="10">
+                <Border Classes="card overviewCard" Background="#192E43" BorderBrush="#365774">
+                    <StackPanel Spacing="6" VerticalAlignment="Center">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <icons:MaterialIcon Kind="Walk" Width="22" Height="22" Foreground="{DynamicResource PrimaryBrush}"/>
+                            <TextBlock Classes="sectionTitle" Text="Steps today"/>
+                        </StackPanel>
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock Text="{Binding Steps}" FontSize="30" FontWeight="Bold"/>
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                                <TextBlock Classes="muted" Text="Goal"/>
+                                <TextBlock Text="{Binding Goal}" FontWeight="SemiBold"/>
+                            </StackPanel>
+                        </Grid>
+                        <ProgressBar Value="{Binding StepProgress}" Maximum="1" Height="7" CornerRadius="4"
+                                     Background="#334963" Foreground="{DynamicResource PrimaryBrush}"/>
+                    </StackPanel>
+                </Border>
+
+                <Border Grid.Row="1" Classes="card overviewCard">
+                    <Grid RowDefinitions="*,1,*,1,*">
+                        <Grid Classes="metric" ColumnDefinitions="22,*,Auto">
+                            <icons:MaterialIcon Kind="Fire" Width="22" Height="22" Foreground="{DynamicResource SecondaryBrush}"/>
+                            <TextBlock Grid.Column="1" Text="Calories" Classes="sectionTitle"/>
+                            <TextBlock Grid.Column="2" Text="{Binding Calories, StringFormat='{}{0} kcal'}" Classes="reading"/>
+                        </Grid>
+                        <Border Grid.Row="1" Background="#35455F"/>
+                        <Grid Grid.Row="2" Classes="metric" ColumnDefinitions="22,*,Auto">
+                            <icons:MaterialIcon Kind="HeartPulse" Width="22" Height="22" Foreground="#FF909B"/>
+                            <TextBlock Grid.Column="1" Text="Resting HR" Classes="sectionTitle"/>
+                            <TextBlock Grid.Column="2" Text="{Binding RestingHeartRate, StringFormat='{}{0} bpm'}" Classes="reading"/>
+                        </Grid>
+                        <Border Grid.Row="3" Background="#35455F"/>
+                        <Grid Grid.Row="4" Classes="metric" ColumnDefinitions="22,*,Auto">
+                            <icons:MaterialIcon Kind="BatteryCharging" Width="22" Height="22" Foreground="{DynamicResource TertiaryBrush}"/>
+                            <TextBlock Grid.Column="1" Text="Body Battery" Classes="sectionTitle"/>
+                            <TextBlock Grid.Column="2" Text="{Binding BodyBattery}" Classes="reading"/>
+                        </Grid>
+                    </Grid>
+                </Border>
+
+                <Border Grid.Row="2" Classes="card overviewCard">
+                    <Grid ColumnDefinitions="*,*" VerticalAlignment="Center">
+                        <StackPanel Spacing="5">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <icons:MaterialIcon Kind="WeatherNight" Width="20" Height="20" Foreground="#B5ACFF"/>
+                                <TextBlock Text="Sleep score" Classes="sectionTitle"/>
+                            </StackPanel>
+                            <TextBlock Text="{Binding SleepScore}" Classes="reading"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Spacing="5">
+                            <TextBlock Text="Duration" Classes="label"/>
+                            <TextBlock Text="{Binding SleepDuration}" Classes="reading"/>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+            </Grid>
+
+            <Grid Grid.Column="1" RowDefinitions="Auto,*" RowSpacing="10">
+                <Border Classes="card overviewCard" Background="#182E36" BorderBrush="#38565C" Padding="16">
+                    <StackPanel Spacing="8">
+                        <StackPanel Orientation="Horizontal" Spacing="7">
+                            <icons:MaterialIcon Kind="Run" Width="22" Height="22" Foreground="{DynamicResource TertiaryBrush}"/>
+                            <TextBlock Text="Latest run" Classes="sectionTitle" Foreground="#90E5B8"/>
+                        </StackPanel>
+                        <TextBlock Text="{Binding RunTitle}" FontSize="19" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                        <UniformGrid Columns="3" Margin="0,6,0,0">
+                            <StackPanel Spacing="3">
+                                <TextBlock Text="Distance" Classes="muted"/>
+                                <TextBlock Text="{Binding RunDistance}" Classes="reading"/>
+                            </StackPanel>
+                            <StackPanel Spacing="3">
+                                <TextBlock Text="Duration" Classes="muted"/>
+                                <TextBlock Text="{Binding RunDuration}" Classes="reading"/>
+                            </StackPanel>
+                            <StackPanel Spacing="3">
+                                <TextBlock Text="Avg pace / km" Classes="muted"/>
+                                <TextBlock Text="{Binding RunPace}" Classes="reading"/>
+                            </StackPanel>
+                        </UniformGrid>
+                    </StackPanel>
+                </Border>
+
+                <Border Grid.Row="1" Classes="card overviewCard">
+                    <Grid RowDefinitions="Auto,*" RowSpacing="8">
+                        <TextBlock Text="Recent activities" Classes="sectionTitle"/>
+                        <TextBlock Grid.Row="1" Classes="muted" Text="{Binding ActivityMessage}"
+                                   IsVisible="{Binding !RecentActivities.Length}" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                        <ScrollViewer Grid.Row="1" x:Name="ActivitiesScroller" Background="Transparent" IsScrollInertiaEnabled="True"
+                                      HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                            <ItemsControl ItemsSource="{Binding RecentActivities}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:FitnessActivity">
+                                        <Border BorderBrush="#35455F" BorderThickness="0,1,0,0" Height="54" Padding="0,0,12,0">
+                                            <Grid Classes="metric" ColumnDefinitions="62,*,80,72">
+                                                <TextBlock Text="{Binding Date}" Classes="muted"/>
+                                                <TextBlock Grid.Column="1" Text="{Binding Name}" TextTrimming="CharacterEllipsis"/>
+                                                <TextBlock Grid.Column="2" Text="{Binding Distance}" HorizontalAlignment="Right"/>
+                                                <TextBlock Grid.Column="3" Text="{Binding Duration}" Classes="muted" HorizontalAlignment="Right"/>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </Grid>
+                </Border>
+            </Grid>
+        </Grid>
+    </Grid>
+</UserControl>
