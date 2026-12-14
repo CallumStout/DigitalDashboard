@@ -8,166 +8,310 @@ using DigitalDashboard.Services;
 using DigitalDashboard.ViewModels;
 using DigitalDashboard.Views;
 using Microsoft.Extensions.DependencyInjection;
-using Xunit;
+using NUnit.Framework;
 
 namespace DigitalDashboard.Tests;
 
-public sealed class UiSession : IDisposable
+[TestFixture]
+[NonParallelizable]
+public class DashboardTests
 {
-    private readonly HeadlessUnitTestSession _session = HeadlessUnitTestSession.StartNew(typeof(UiSession));
+    private HeadlessUnitTestSession _session = null!;
 
     public static AppBuilder BuildAvaloniaApp() => AppBuilder.Configure<App>().UseHeadless(new());
 
-    public Task Run(Func<Task> test) => _session.Dispatch(async () =>
+    [OneTimeSetUp]
+    public void StartSession() => _session = HeadlessUnitTestSession.StartNew(typeof(DashboardTests));
+
+    [OneTimeTearDown]
+    public void StopSession() => _session.Dispose();
+
+    private Task RunOnUiThread(Func<Task> test) => _session.Dispatch(async () =>
     {
         await test();
         return true;
     }, default);
 
-    public void Dispose() => _session.Dispose();
-}
-
-public class DashboardTests(UiSession ui) : IClassFixture<UiSession>
-{
     private static AppSettings Settings => new()
     {
         WeatherLocations = new[] { "A", "B" }.Select(name =>
             new WeatherLocation { Name = name, Latitude = 51, Longitude = 0 }).ToList()
     };
 
-    [Fact]
-    public Task SchedulerRejectsOverlapAndRecoversAfterFailure() => ui.Run(async () =>
+    [Test]
+    public Task SchedulerRejectsOverlap() => RunOnUiThread(async () =>
     {
+        // Arrange
         var network = new TestNetwork();
         var first = new TaskCompletionSource<bool>();
         int calls = 0;
         using var scheduler = new RefreshScheduler(network, TimeSpan.FromMinutes(10), TimeSpan.FromSeconds(30),
             _ => ++calls == 1 ? first.Task : Task.FromResult(true));
-        var pending = scheduler.RefreshCommand.ExecuteAsync(null);
+        Task pending = scheduler.RefreshCommand.ExecuteAsync(null);
+
+        // Act
         network.Restore();
-        Assert.Equal(1, calls);
-        Assert.False(scheduler.RefreshCommand.CanExecute(null));
-        first.SetResult(false);
+        bool canRefresh = scheduler.RefreshCommand.CanExecute(null);
+        first.SetResult(true);
         await pending;
-        Assert.Equal(TimeSpan.FromSeconds(30), scheduler.NextInterval);
-        await scheduler.RefreshAsync(RefreshReason.Retry);
-        Assert.Equal(TimeSpan.FromMinutes(10), scheduler.NextInterval);
-        scheduler.Dispose();
-        network.Restore();
-        Assert.Equal(2, calls);
+
+        // Assert
+        Assert.That(calls, Is.EqualTo(1));
+        Assert.That(canRefresh, Is.False);
     });
 
-    [Fact]
-    public Task WeatherRetriesOnlyFailuresAndReconnectsAll() => ui.Run(async () =>
+    [Test]
+    public Task SchedulerRestoresNormalIntervalAfterSuccessfulRetry() => RunOnUiThread(async () =>
     {
+        // Arrange
+        using var scheduler = new RefreshScheduler(new TestNetwork(), TimeSpan.FromMinutes(10), TimeSpan.FromSeconds(30),
+            reason => Task.FromResult(reason == RefreshReason.Retry));
+
+        // Act
+        await scheduler.RefreshCommand.ExecuteAsync(null);
+        TimeSpan afterFailure = scheduler.NextInterval;
+        await scheduler.RefreshAsync(RefreshReason.Retry);
+
+        // Assert
+        Assert.That(afterFailure, Is.EqualTo(TimeSpan.FromSeconds(30)));
+        Assert.That(scheduler.NextInterval, Is.EqualTo(TimeSpan.FromMinutes(10)));
+    });
+
+    [Test]
+    public Task DisposedSchedulerIgnoresReconnect() => RunOnUiThread(() =>
+    {
+        // Arrange
+        var network = new TestNetwork();
+        int calls = 0;
+        var scheduler = new RefreshScheduler(network, TimeSpan.FromMinutes(10), TimeSpan.FromSeconds(30),
+            _ =>
+            {
+                calls++;
+                return Task.FromResult(true);
+            });
+        scheduler.Dispose();
+
+        // Act
+        network.Restore();
+
+        // Assert
+        Assert.That(calls, Is.Zero);
+        return Task.CompletedTask;
+    });
+
+    [TestCase("A")]
+    [TestCase("B")]
+    public Task WeatherRetriesOnlyFailedLocation(string failed) => RunOnUiThread(async () =>
+    {
+        // Arrange
+        var data = new TestData { FailedLocation = failed };
+        using var weather = new WeatherViewModel(data, Settings, new TestNetwork());
+        data.FailedLocation = null;
+
+        // Act
+        bool success = await weather.RefreshAsync(RefreshReason.Retry);
+
+        // Assert
+        Assert.That(success, Is.True);
+        Assert.That(data.Requests, Is.EqualTo(new[] { "A", "B", failed }));
+    });
+
+    [Test]
+    public Task ReconnectRefreshesAllWeatherLocations() => RunOnUiThread(() =>
+    {
+        // Arrange
         var data = new TestData { FailedLocation = "B" };
         var network = new TestNetwork();
         using var weather = new WeatherViewModel(data, Settings, network);
         data.FailedLocation = null;
-        Assert.True(await weather.RefreshAsync(RefreshReason.Retry));
-        Assert.Equal(["A", "B", "B"], data.Requests);
+        data.Requests.Clear();
+
+        // Act
         network.Restore();
-        Assert.Equal(["A", "B", "B", "A", "B"], data.Requests);
-        weather.PreviousWeatherLocationCommand.Execute(null);
-        Assert.Equal("B", weather.SelectedWeatherLocation?.Name);
+
+        // Assert
+        Assert.That(data.Requests, Is.EqualTo(new[] { "A", "B" }));
+        return Task.CompletedTask;
     });
 
-    [Fact]
-    public Task OlderListCannotUndoPowerCommand() => ui.Run(async () =>
+    [Test]
+    public Task PreviousLocationWrapsToLastLocation() => RunOnUiThread(() =>
     {
+        // Arrange
+        using var weather = new WeatherViewModel(new TestData(), Settings, new TestNetwork());
+
+        // Act
+        weather.PreviousWeatherLocationCommand.Execute(null);
+
+        // Assert
+        Assert.That(weather.SelectedWeatherLocation?.Name, Is.EqualTo("B"));
+        return Task.CompletedTask;
+    });
+
+    [Test]
+    public Task OlderListCannotUndoPowerCommand() => RunOnUiThread(async () =>
+    {
+        // Arrange
         var devices = new TestDevices();
         using var vm = new SmartDevicesViewModel(devices, new TestNetwork());
-        var light = Assert.Single(vm.OverviewLights);
+        var light = vm.OverviewLights.Single();
         devices.PendingList = new();
-        var pending = vm.RefreshDevicesCommand.ExecuteAsync(null);
-        Assert.True(light.ToggleCommand.CanExecute(null));
+        Task pending = vm.RefreshDevicesCommand.ExecuteAsync(null);
+
+        // Act
+        bool canToggle = light.ToggleCommand.CanExecute(null);
         await light.ToggleCommand.ExecuteAsync(null);
         devices.PendingList.SetResult([new TestDevices().Device]);
         await pending;
-        Assert.True(light.HasConfirmedPowerOn);
+
+        // Assert
+        Assert.That(canToggle, Is.True);
+        Assert.That(light.HasConfirmedPowerOn, Is.True);
     });
 
-    [Fact]
-    public Task ChangingCapabilitiesRemovesLightButKeepsDevice() => ui.Run(async () =>
+    [Test]
+    public Task ChangingCapabilitiesRemovesLightButKeepsDevice() => RunOnUiThread(async () =>
     {
+        // Arrange
         var devices = new TestDevices();
         using var vm = new SmartDevicesViewModel(devices, new TestNetwork());
-        var light = Assert.Single(vm.OverviewLights);
+        var light = vm.OverviewLights.Single();
         devices.Device.Capabilities = new() { Power = true };
+
+        // Act
         await vm.RefreshDevicesCommand.ExecuteAsync(null);
-        Assert.Empty(vm.OverviewLights);
-        Assert.Same(light, Assert.Single(vm.SmartDevices));
+
+        // Assert
+        Assert.That(vm.OverviewLights, Is.Empty);
+        Assert.That(vm.SmartDevices.Single(), Is.SameAs(light));
     });
 
-    [Fact]
-    public Task PresetUpdatesTargetWithoutAnotherWrite() => ui.Run(async () =>
+    [TestCase("relax", 30)]
+    [TestCase("bright", 100)]
+    public Task PresetUpdatesTargetWithoutAnotherWrite(string preset, int brightness) => RunOnUiThread(async () =>
     {
+        // Arrange
         var service = new TestDevices();
         using var device = new SmartDeviceViewModel(service.Device, service);
-        await device.ApplyPresetCommand.ExecuteAsync("relax");
-        Assert.Equal(30, device.Brightness);
-        await Task.Delay(650);
-        Assert.Equal(0, service.BrightnessWrites);
+
+        // Act
+        await device.ApplyPresetCommand.ExecuteAsync(preset);
+        await Task.Delay(650); // Allow the 500 ms brightness debounce to fire.
+
+        // Assert
+        Assert.That(device.Brightness, Is.EqualTo(brightness));
+        Assert.That(service.BrightnessWrites, Is.Zero);
     });
 
-    [Theory]
-    [InlineData(800, 480)]
-    [InlineData(1024, 600)]
-    public Task DashboardSharesCardsAndNavigates(int width, int height) => ui.Run(async () =>
+    private Task WithDashboard(int width, int height, Func<MainWindow, DashboardViewModel, Task> test) =>
+        RunOnUiThread(async () =>
+        {
+            var data = new TestData();
+            using var services = new ServiceCollection().AddDashboardServices(Settings).AddDashboardViewModels()
+                .AddSingleton<INetworkMonitor>(new TestNetwork()).AddSingleton<IClockService>(new TestClock())
+                .AddSingleton<IWeatherService>(data).AddSingleton<ICalendarService>(data).AddSingleton<IGarminService>(data)
+                .AddSingleton<ISmartDeviceService>(new TestDevices()).AddSingleton<ISpotifyService>(new TestSpotify())
+                .BuildServiceProvider();
+            var dashboard = services.GetRequiredService<DashboardViewModel>();
+            var window = new MainWindow { DataContext = dashboard };
+            window.ApplyPreviewArguments([$"--preview={width}x{height}"]);
+            window.Show();
+            try
+            {
+                window.UpdateLayout();
+                await test(window, dashboard);
+            }
+            finally
+            {
+                window.Close();
+            }
+        });
+
+    private static T Find<T>(Control parent) where T : Control => parent.GetVisualDescendants().OfType<T>().Single();
+
+    [TestCase(800, 480)]
+    [TestCase(1024, 600)]
+    public Task OverviewShowsSharedCards(int width, int height) => WithDashboard(width, height, (window, dashboard) =>
     {
-        var data = new TestData();
-        using var services = new ServiceCollection().AddDashboardServices(Settings).AddDashboardViewModels()
-            .AddSingleton<INetworkMonitor>(new TestNetwork()).AddSingleton<IClockService>(new TestClock())
-            .AddSingleton<IWeatherService>(data).AddSingleton<ICalendarService>(data).AddSingleton<IGarminService>(data)
-            .AddSingleton<ISmartDeviceService>(new TestDevices()).AddSingleton<ISpotifyService>(new TestSpotify())
-            .BuildServiceProvider();
-        var dashboard = services.GetRequiredService<DashboardViewModel>();
-        var window = new MainWindow { DataContext = dashboard };
-        window.ApplyPreviewArguments([$"--preview={width}x{height}"]);
-        window.Show();
-        try
-        {
-            T Find<T>() where T : Control => window.GetVisualDescendants().OfType<T>().Single();
-            var overview = Find<OverviewView>();
-            window.UpdateLayout();
-            Assert.True(overview.IsVisible);
-            Assert.Equal(width, window.ClientSize.Width);
-            Assert.Equal(height, window.ClientSize.Height);
-            Assert.True(Find<WeatherView>().Bounds.Width > 0);
-            Assert.True(Find<CalendarView>().Bounds.Height > 0);
-            Assert.Equal(Find<LightsView>().Bounds.Height, Find<NowPlayingView>().Bounds.Height);
-            Assert.Same(dashboard.Spotify, Find<NowPlayingView>().DataContext);
-            Assert.Same(dashboard.Devices, Find<LightsView>().DataContext);
-            Assert.Contains(overview.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == "12:34");
-            var shortcut = Find<LightsView>().GetVisualDescendants().OfType<Button>().Single(b => b.Classes.Contains("skyControl"));
-            Assert.NotNull(shortcut.Command);
-            shortcut.Command.Execute(shortcut.CommandParameter);
-            Assert.True(Find<PlugsView>().IsVisible);
-            Assert.False(overview.IsVisible);
-            var media = Find<NavigationView>().GetVisualDescendants().OfType<Button>()
-                .Single(b => Equals(b.CommandParameter, DashboardSection.Media));
-            media.Command!.Execute(media.CommandParameter);
-            Assert.Contains("active", media.Classes);
-            Assert.True(Find<MediaView>().IsVisible);
-            Assert.Same(dashboard.Spotify, Find<MediaView>().DataContext);
-            window.UpdateLayout();
-            var liked = Find<MediaView>().GetVisualDescendants().OfType<Button>()
-                .Single(b => Equals(b.CommandParameter, SpotifyCategory.LikedSongs));
-            Assert.Same(dashboard.Spotify.Library.BrowseCommand, liked.Command);
-            await dashboard.Spotify.Library.BrowseCommand.ExecuteAsync(liked.CommandParameter);
-            window.UpdateLayout();
-            Assert.True(Find<MediaView>().GetVisualDescendants().OfType<ListBox>().Single().IsEffectivelyVisible);
-            Assert.Single(dashboard.Spotify.Library.LibraryItems);
-            dashboard.NavigateCommand.Execute(DashboardSection.Fitness);
-            Assert.True(Find<FitnessView>().IsVisible);
-            dashboard.NavigateCommand.Execute(DashboardSection.Security);
-            Assert.True(dashboard.IsPlaceholder);
-            dashboard.NavigateCommand.Execute(DashboardSection.Overview);
-            Assert.True(overview.IsVisible);
-        }
-        finally
-        {
-            window.Close();
-        }
+        // Arrange
+        var overview = Find<OverviewView>(window);
+
+        // Act
+        var lights = Find<LightsView>(overview);
+        var player = Find<NowPlayingView>(overview);
+
+        // Assert
+        Assert.That(overview.IsVisible, Is.True);
+        Assert.That(window.ClientSize, Is.EqualTo(new Size(width, height)));
+        Assert.That(Find<WeatherView>(overview).Bounds.Width, Is.Positive);
+        Assert.That(Find<CalendarView>(overview).Bounds.Height, Is.Positive);
+        Assert.That(lights.Bounds.Height, Is.EqualTo(player.Bounds.Height));
+        Assert.That(player.DataContext, Is.SameAs(dashboard.Spotify));
+        Assert.That(lights.DataContext, Is.SameAs(dashboard.Devices));
+        Assert.That(overview.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text), Does.Contain("12:34"));
+        return Task.CompletedTask;
     });
+
+    [TestCase(800, 480)]
+    [TestCase(1024, 600)]
+    public Task LightsShortcutOpensPlugs(int width, int height) => WithDashboard(width, height, (window, _) =>
+    {
+        // Arrange
+        var shortcut = Find<LightsView>(window).GetVisualDescendants().OfType<Button>().Single(b => b.Classes.Contains("skyControl"));
+
+        // Act
+        shortcut.Command?.Execute(shortcut.CommandParameter);
+
+        // Assert
+        Assert.That(shortcut.Command, Is.Not.Null);
+        Assert.That(Find<PlugsView>(window).IsVisible, Is.True);
+        Assert.That(Find<OverviewView>(window).IsVisible, Is.False);
+        return Task.CompletedTask;
+    });
+
+    [TestCase(800, 480)]
+    [TestCase(1024, 600)]
+    public Task MediaOpensSharedLibrary(int width, int height) => WithDashboard(width, height, async (window, dashboard) =>
+    {
+        // Arrange
+        var media = Find<NavigationView>(window).GetVisualDescendants().OfType<Button>()
+            .Single(b => Equals(b.CommandParameter, DashboardSection.Media));
+        var view = Find<MediaView>(window);
+
+        // Act
+        media.Command!.Execute(media.CommandParameter);
+        window.UpdateLayout();
+        var liked = view.GetVisualDescendants().OfType<Button>()
+            .Single(b => Equals(b.CommandParameter, SpotifyCategory.LikedSongs));
+        await dashboard.Spotify.Library.BrowseCommand.ExecuteAsync(liked.CommandParameter);
+        window.UpdateLayout();
+
+        // Assert
+        Assert.That(media.Classes, Does.Contain("active"));
+        Assert.That(view.IsVisible, Is.True);
+        Assert.That(view.DataContext, Is.SameAs(dashboard.Spotify));
+        Assert.That(liked.Command, Is.SameAs(dashboard.Spotify.Library.BrowseCommand));
+        Assert.That(Find<ListBox>(view).IsEffectivelyVisible, Is.True);
+        Assert.That(dashboard.Spotify.Library.LibraryItems, Has.Count.EqualTo(1));
+    });
+
+    [TestCase(DashboardSection.Fitness, DashboardSection.Overview)]
+    [TestCase(DashboardSection.Security, DashboardSection.Fitness)]
+    [TestCase(DashboardSection.Overview, DashboardSection.Security)]
+    [TestCase(DashboardSection.Security, DashboardSection.Climate)]
+    public Task NavigationShowsSelectedSection(DashboardSection from, DashboardSection to) =>
+        WithDashboard(800, 480, (window, dashboard) =>
+        {
+            // Arrange
+            dashboard.NavigateCommand.Execute(from);
+
+            // Act
+            dashboard.NavigateCommand.Execute(to);
+
+            // Assert
+            Assert.That(Find<OverviewView>(window).IsVisible, Is.EqualTo(to == DashboardSection.Overview));
+            Assert.That(Find<FitnessView>(window).IsVisible, Is.EqualTo(to == DashboardSection.Fitness));
+            Assert.That(dashboard.IsPlaceholder, Is.EqualTo(to is DashboardSection.Security or DashboardSection.Climate));
+            return Task.CompletedTask;
+        });
 }
