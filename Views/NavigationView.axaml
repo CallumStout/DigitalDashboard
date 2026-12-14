@@ -1,0 +1,61 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:DigitalDashboard.ViewModels"
+             xmlns:views="using:DigitalDashboard.Views"
+             xmlns:models="using:DigitalDashboard.Models"
+             xmlns:icons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+             x:Class="DigitalDashboard.Views.NavigationView"
+             x:DataType="vm:DashboardViewModel">
+    <Border Background="#161F30" BorderBrush="#293750" BorderThickness="0,0,1,0" Padding="6,10,6,6">
+        <Grid RowDefinitions="*,Auto">
+            <StackPanel Spacing="5">
+                <Button Classes="nav" Classes.active="{Binding IsOverview}" Command="{Binding NavigateCommand}" CommandParameter="{x:Static vm:DashboardSection.Overview}" AutomationProperties.Name="Overview">
+                    <StackPanel Orientation="Horizontal" Spacing="5">
+                        <icons:MaterialIcon Kind="HomeOutline" Width="17" Height="17"/>
+                        <TextBlock Text="Overview"/>
+                    </StackPanel>
+                </Button>
+                <Button Classes="nav" Classes.active="{Binding IsMedia}" Command="{Binding NavigateCommand}" CommandParameter="{x:Static vm:DashboardSection.Media}" AutomationProperties.Name="Media">
+                    <StackPanel Orientation="Horizontal" Spacing="5">
+                        <icons:MaterialIcon Kind="MusicNote" Width="17" Height="17"/>
+                        <TextBlock Text="Media"/>
+                    </StackPanel>
+                </Button>
+                <Button Classes="nav" Classes.active="{Binding IsFitness}" Command="{Binding NavigateCommand}" CommandParameter="{x:Static vm:DashboardSection.Fitness}" AutomationProperties.Name="Fitness">
+                    <StackPanel Orientation="Horizontal" Spacing="5">
+                        <icons:MaterialIcon Kind="Run" Width="17" Height="17"/>
+                        <TextBlock Text="Fitness"/>
+                    </StackPanel>
+                </Button>
+                <Button Classes="nav" Classes.active="{Binding IsClimate}" Command="{Binding NavigateCommand}" CommandParameter="{x:Static vm:DashboardSection.Climate}" AutomationProperties.Name="Climate">
+                    <StackPanel Orientation="Horizontal" Spacing="5">
+                        <icons:MaterialIcon Kind="Thermometer" Width="17" Height="17"/>
+                        <TextBlock Text="Climate"/>
+                    </StackPanel>
+                </Button>
+                <Button Classes="nav" Classes.active="{Binding IsPlugs}" Command="{Binding NavigateCommand}" CommandParameter="{x:Static vm:DashboardSection.Plugs}" AutomationProperties.Name="Plugs">
+                    <StackPanel Orientation="Horizontal" Spacing="5">
+                        <icons:MaterialIcon Kind="PowerPlugOutline" Width="17" Height="17"/>
+                        <TextBlock Text="Plugs"/>
+                    </StackPanel>
+                </Button>
+                <Button Classes="nav" Classes.active="{Binding IsSecurity}" Command="{Binding NavigateCommand}" CommandParameter="{x:Static vm:DashboardSection.Security}" AutomationProperties.Name="Security">
+                    <StackPanel Orientation="Horizontal" Spacing="5">
+                        <icons:MaterialIcon Kind="ShieldOutline" Width="17" Height="17"/>
+                        <TextBlock Text="Security"/>
+                    </StackPanel>
+                </Button>
+            </StackPanel>
+            <StackPanel Grid.Row="1" Margin="0,0,0,4">
+                <TextBlock Text="Night mode" Classes="muted" FontSize="12" TextAlignment="Center"/>
+                <ToggleSwitch IsChecked="{Binding IsNightMode, Mode=TwoWay}"
+                              OnContent="" OffContent=""
+                              AutomationProperties.Name="Night mode"
+                              HorizontalAlignment="Center"
+                              MinHeight="48"/>
+                <TextBlock Text="Digital Home" FontSize="14" FontWeight="SemiBold" Foreground="#C8D7EE"
+                           TextAlignment="Center"/>
+            </StackPanel>
+        </Grid>
+    </Border>
+</UserControl>

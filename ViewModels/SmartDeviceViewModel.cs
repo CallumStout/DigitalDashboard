@@ -1,14 +1,14 @@
-﻿using Avalonia.Threading;
-using CommunityToolkit.Mvvm.ComponentModel;
-using CommunityToolkit.Mvvm.Input;
-using DigitalDashboard.Models;
-using DigitalDashboard.Services;
 using System;
 using System.Diagnostics;
 using System.Net.Http;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
+using Avalonia.Threading;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using DigitalDashboard.Models;
+using DigitalDashboard.Services;
 
 namespace DigitalDashboard.ViewModels;
 
@@ -27,6 +27,7 @@ public partial class SmartDeviceViewModel : ViewModelBase, IDisposable
     public string Type { get; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsLight))]
     [NotifyPropertyChangedFor(nameof(SupportsBrightness))]
     [NotifyPropertyChangedFor(nameof(SupportsColour))]
     [NotifyPropertyChangedFor(nameof(SupportsEnergyMonitoring))]
@@ -35,6 +36,8 @@ public partial class SmartDeviceViewModel : ViewModelBase, IDisposable
     [NotifyPropertyChangedFor(nameof(CanAdjustBrightness))]
     [NotifyCanExecuteChangedFor(nameof(ApplyPresetCommand))]
     private SmartDeviceCapabilities? _capabilities;
+
+    public bool IsLight => SupportsBrightness || SupportsColour || SupportsColourTemperature;
 
     public bool SupportsBrightness => Capabilities?.Brightness == true;
 
@@ -50,7 +53,6 @@ public partial class SmartDeviceViewModel : ViewModelBase, IDisposable
 
     public bool HasConfirmedPowerOn => HasState && IsOn;
 
-    // This is a requested level: the current bridge does not report brightness.
     [ObservableProperty]
     private int _brightness = 50;
 
@@ -88,6 +90,8 @@ public partial class SmartDeviceViewModel : ViewModelBase, IDisposable
         SmartDeviceModel model,
         ISmartDeviceService smartDeviceService)
     {
+        ArgumentNullException.ThrowIfNull(model);
+
         _smartDeviceService = smartDeviceService;
 
         Id = model.Id;
@@ -99,18 +103,24 @@ public partial class SmartDeviceViewModel : ViewModelBase, IDisposable
         UpdateState(model);
     }
 
-    // A command can finish before an older list request returns.
     internal void BeginListRefresh() => _acceptListResult = !IsLoading;
 
     internal bool CanApplyListResult => _acceptListResult && !IsLoading && !_pendingBrightness.HasValue;
 
     public void UpdateState(SmartDeviceModel model)
     {
+        ArgumentNullException.ThrowIfNull(model);
+
         if (_isDisposed || IsLoading || _pendingBrightness.HasValue)
         {
             return;
         }
 
+        ApplyDeviceState(model);
+    }
+
+    private void ApplyDeviceState(SmartDeviceModel model)
+    {
         Name = string.IsNullOrWhiteSpace(model.Name)
             ? "Smart Device"
             : model.Name;
@@ -141,11 +151,17 @@ public partial class SmartDeviceViewModel : ViewModelBase, IDisposable
 
     private async Task ApplyPendingBrightnessAsync()
     {
-        if (IsLoading) return;
-        var brightness = _pendingBrightness;
+        if (IsLoading)
+        {
+            return;
+        }
+
+        int? brightness = _pendingBrightness;
         CancelPendingBrightness();
         if (brightness.HasValue && CanAdjustBrightness)
+        {
             await RunAsync(null, brightness.Value);
+        }
     }
 
     private void CancelPendingBrightness()
@@ -160,7 +176,11 @@ public partial class SmartDeviceViewModel : ViewModelBase, IDisposable
     [RelayCommand(CanExecute = nameof(CanToggle))]
     private Task ToggleAsync()
     {
-        if (!CanToggle()) return Task.CompletedTask;
+        if (!CanToggle())
+        {
+            return Task.CompletedTask;
+        }
+
         CancelPendingBrightness();
         return RunAsync(!IsOn);
     }
@@ -168,7 +188,11 @@ public partial class SmartDeviceViewModel : ViewModelBase, IDisposable
     [RelayCommand(CanExecute = nameof(CanApplyPreset))]
     private Task ApplyPresetAsync(string? preset)
     {
-        if (!CanApplyPreset(preset)) return Task.CompletedTask;
+        if (!CanApplyPreset(preset))
+        {
+            return Task.CompletedTask;
+        }
+
         CancelPendingBrightness();
         return RunAsync(null, preset: preset);
     }
@@ -211,13 +235,7 @@ public partial class SmartDeviceViewModel : ViewModelBase, IDisposable
                 return;
             }
 
-            Name = string.IsNullOrWhiteSpace(device.Name)
-                ? "Smart Device"
-                : device.Name;
-
-            IsOn = device.IsOn ?? false;
-            HasState = device.Available && device.IsOn.HasValue;
-            Capabilities = device.Capabilities;
+            ApplyDeviceState(device);
 
             // Update the target after a successful preset without issuing another write.
             if (preset != null)
@@ -226,10 +244,6 @@ public partial class SmartDeviceViewModel : ViewModelBase, IDisposable
                 try { Brightness = preset == "relax" ? 30 : 100; }
                 finally { _isApplyingState = false; }
             }
-
-            Status = !HasState
-                ? "Unavailable · Retry"
-                : IsOn ? "Power on" : "Power off";
         }
         catch (OperationCanceledException) when (_isDisposed)
         {

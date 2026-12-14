@@ -5,8 +5,8 @@
         Title="Digital Dashboard"
         Width="800"
         Height="480"
-	    WindowState="FullScreen">
+        WindowState="FullScreen">
 
-	<views:ClockView/>
+    <views:DashboardView/>
 
 </Window>

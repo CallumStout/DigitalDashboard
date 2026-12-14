@@ -1,6 +1,6 @@
-using DigitalDashboard.Models;
 using System.Threading;
 using System.Threading.Tasks;
+using DigitalDashboard.Models;
 
 namespace DigitalDashboard.Services;
 

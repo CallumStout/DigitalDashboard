@@ -27,13 +27,15 @@ public partial class WeatherLocationViewModel : ViewModelBase
 
     public void Update(Weather weather)
     {
+        ArgumentNullException.ThrowIfNull(weather);
+
         Temperature = $"{weather.Temperature:0}";
         Description = weather.Description + (weather.High is double high ? $" · High {high:0}°" : "");
         Icon = weather.Icon;
         IsDaylight = weather.IsDaylight;
         Humidity = weather.Humidity is double humidity ? $"{humidity:0}%" : "–";
         string[] directions = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
-        var direction = weather.WindDirection is double degrees
+        string direction = weather.WindDirection is double degrees
             ? " " + directions[(int)Math.Round(degrees / 45) % 8] : "";
         Wind = weather.WindSpeed is double speed ? $"{speed:0} mph{direction}" : "–";
         Uv = weather.UvIndex is double uv ? $"{uv:0.#}" : "–";

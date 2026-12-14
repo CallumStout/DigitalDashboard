@@ -1,0 +1,37 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:DigitalDashboard.ViewModels"
+             xmlns:views="using:DigitalDashboard.Views"
+             xmlns:models="using:DigitalDashboard.Models"
+             xmlns:icons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+             x:Name="Shell"
+             x:Class="DigitalDashboard.Views.DashboardView"
+             x:DataType="vm:DashboardViewModel">
+    <UserControl.Styles>
+        <StyleInclude Source="/Styles/Typography.axaml"/>
+        <StyleInclude Source="/Styles/Cards.axaml"/>
+        <StyleInclude Source="/Styles/Buttons.axaml"/>
+        <StyleInclude Source="/Styles/Navigation.axaml"/>
+    </UserControl.Styles>
+    <Grid Background="#101727">
+        <Grid ColumnDefinitions="116,*">
+            <views:NavigationView/>
+            <views:OverviewView Grid.Column="1" IsVisible="{Binding IsOverview}"/>
+            <views:PlugsView Grid.Column="1" DataContext="{Binding Devices}" IsVisible="{Binding #Shell.DataContext.IsPlugs}"/>
+            <views:MediaView Grid.Column="1" Margin="0,10,0,0" DataContext="{Binding Spotify}" IsVisible="{Binding #Shell.DataContext.IsMedia}"/>
+            <views:FitnessView Grid.Column="1" Margin="10,10,12,12" DataContext="{Binding Fitness}" IsVisible="{Binding #Shell.DataContext.IsFitness}"/>
+            <Border x:Name="FeaturePanel" Grid.Column="1" Classes="card overviewCard" Margin="8,10,8,8" IsVisible="{Binding IsPlaceholder}">
+                <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="16" MaxWidth="400">
+                    <TextBlock Text="{Binding SelectedSection}" FontSize="28" FontWeight="Bold" TextAlignment="Center"/>
+                    <TextBlock Text="Not connected" Foreground="{DynamicResource PrimarySoftBrush}" FontSize="18" TextAlignment="Center"/>
+                    <TextBlock Text="{Binding FeatureDescription}" TextWrapping="Wrap" TextAlignment="Center" Classes="muted"/>
+                    <Button Content="Back to overview" Command="{Binding NavigateCommand}" CommandParameter="{x:Static vm:DashboardSection.Overview}" HorizontalAlignment="Center" Padding="20,0"/>
+                </StackPanel>
+            </Border>
+        </Grid>
+        <Border Background="Black"
+                Opacity="0.44"
+                IsVisible="{Binding IsNightMode}"
+                IsHitTestVisible="False"/>
+    </Grid>
+</UserControl>

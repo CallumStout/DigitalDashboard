@@ -9,31 +9,31 @@
  <Grid RowDefinitions="40,100,*" Margin="8,0,8,8">
   <Grid ColumnDefinitions="*,Auto"><TextBlock Text="Media" FontSize="26" FontWeight="Bold"/><TextBlock Grid.Column="1" Text="Spotify connected" IsVisible="{Binding IsConnected}" Foreground="#1ED760" VerticalAlignment="Center"/><TextBlock Grid.Column="1" Text="Connecting to Spotify…" IsVisible="{Binding !IsConnected}" VerticalAlignment="Center"/></Grid>
   <UniformGrid Grid.Row="1" Columns="5" Margin="-3,0">
-   <Button Classes="tile" Background="#514394" Command="{Binding BrowseCommand}" CommandParameter="Liked Songs" AutomationProperties.Name="Liked Songs">
+   <Button Classes="tile" Background="#514394" Command="{Binding Library.BrowseCommand}" CommandParameter="{x:Static models:SpotifyCategory.LikedSongs}" AutomationProperties.Name="Liked Songs">
     <StackPanel Spacing="4">
      <icons:MaterialIcon Kind="HeartOutline" Width="30" Height="30" HorizontalAlignment="Center"/>
      <TextBlock Text="Liked Songs" FontSize="16" FontWeight="SemiBold" TextAlignment="Center"/>
     </StackPanel>
    </Button>
-   <Button Classes="tile" Background="#28654E" Command="{Binding BrowseCommand}" CommandParameter="Playlists" AutomationProperties.Name="Playlists">
+   <Button Classes="tile" Background="#28654E" Command="{Binding Library.BrowseCommand}" CommandParameter="{x:Static models:SpotifyCategory.Playlists}" AutomationProperties.Name="Playlists">
     <StackPanel Spacing="4">
      <icons:MaterialIcon Kind="PlaylistMusic" Width="30" Height="30" HorizontalAlignment="Center"/>
      <TextBlock Text="Playlists" FontSize="16" FontWeight="SemiBold" TextAlignment="Center"/>
     </StackPanel>
    </Button>
-   <Button Classes="tile" Background="#345778" Command="{Binding BrowseCommand}" CommandParameter="Recent" AutomationProperties.Name="Recent">
+   <Button Classes="tile" Background="#345778" Command="{Binding Library.BrowseCommand}" CommandParameter="{x:Static models:SpotifyCategory.Recent}" AutomationProperties.Name="Recent">
     <StackPanel Spacing="4">
      <icons:MaterialIcon Kind="History" Width="30" Height="30" HorizontalAlignment="Center"/>
      <TextBlock Text="Recent" FontSize="16" FontWeight="SemiBold" TextAlignment="Center"/>
     </StackPanel>
    </Button>
-   <Button Classes="tile" Background="#705334" Command="{Binding BrowseCommand}" CommandParameter="Top Tracks" AutomationProperties.Name="Top Tracks">
+   <Button Classes="tile" Background="#705334" Command="{Binding Library.BrowseCommand}" CommandParameter="{x:Static models:SpotifyCategory.TopTracks}" AutomationProperties.Name="Top Tracks">
     <StackPanel Spacing="4">
      <icons:MaterialIcon Kind="StarOutline" Width="30" Height="30" HorizontalAlignment="Center"/>
      <TextBlock Text="Top Tracks" FontSize="16" FontWeight="SemiBold" TextAlignment="Center"/>
     </StackPanel>
    </Button>
-   <Button Classes="tile" Background="#45454B" Command="{Binding BrowseCommand}" CommandParameter="Search" AutomationProperties.Name="Search">
+   <Button Classes="tile" Background="#45454B" Command="{Binding Library.BrowseCommand}" CommandParameter="{x:Static models:SpotifyCategory.Search}" AutomationProperties.Name="Search">
     <StackPanel Spacing="4">
      <icons:MaterialIcon Kind="Magnify" Width="30" Height="30" HorizontalAlignment="Center"/>
      <TextBlock Text="Search" FontSize="16" FontWeight="SemiBold" TextAlignment="Center"/>
@@ -113,9 +113,9 @@
     </Grid>
    </Grid>
   </Border>
-  <Border Grid.Row="1" Grid.RowSpan="2" CornerRadius="16" Padding="16" Background="{StaticResource MediaBackground}" IsVisible="{Binding IsBrowsing}">
+  <Border Grid.Row="1" Grid.RowSpan="2" CornerRadius="16" Padding="16" Background="{StaticResource MediaBackground}" DataContext="{Binding Library}" IsVisible="{Binding IsBrowsing}">
    <Grid RowDefinitions="80,Auto,*,56">
-    <Grid ColumnDefinitions="*,Auto"><StackPanel VerticalAlignment="Center" Spacing="4"><TextBlock Text="{Binding Category}" FontSize="28" FontWeight="Bold"/><TextBlock Text="{Binding CategoryDescription}" FontSize="14" Foreground="#BDB7D8" TextTrimming="CharacterEllipsis"/></StackPanel><Button Grid.Column="1" Content="Now playing" Command="{Binding CloseLibraryCommand}" Padding="16,0"/></Grid>
+    <Grid ColumnDefinitions="*,Auto"><StackPanel VerticalAlignment="Center" Spacing="4"><TextBlock Text="{Binding CategoryTitle}" FontSize="28" FontWeight="Bold"/><TextBlock Text="{Binding CategoryDescription}" FontSize="14" Foreground="#BDB7D8" TextTrimming="CharacterEllipsis"/></StackPanel><Button Grid.Column="1" Content="Now playing" Command="{Binding CloseLibraryCommand}" Padding="16,0"/></Grid>
     <Grid Grid.Row="1" ColumnDefinitions="*,Auto" IsVisible="{Binding IsSearch}" Margin="0,4,0,8"><TextBox Text="{Binding SearchQuery, Mode=TwoWay}" Watermark="Song or artist" MinHeight="48" AutomationProperties.Name="Search Spotify"/><Button Grid.Column="1" Content="Search" Command="{Binding SearchCommand}" IsEnabled="{Binding !IsLibraryLoading}" Margin="8,0,0,0"/></Grid>
     <ListBox x:Name="LibraryList" ScrollViewer.IsScrollInertiaEnabled="True" Grid.Row="2" ItemsSource="{Binding LibraryItems}" Background="Transparent">
      <ListBox.Styles><Style Selector="ListBoxItem"><Setter Property="HorizontalContentAlignment" Value="Stretch"/><Setter Property="Padding" Value="0"/><Setter Property="Margin" Value="0,0,0,10"/></Style></ListBox.Styles>

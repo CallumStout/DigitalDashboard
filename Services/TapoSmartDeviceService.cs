@@ -1,10 +1,10 @@
-﻿using DigitalDashboard.Models;
 using System;
 using System.Collections.Generic;
 using System.Net.Http;
 using System.Net.Http.Json;
 using System.Threading;
 using System.Threading.Tasks;
+using DigitalDashboard.Models;
 
 namespace DigitalDashboard.Services;
 
@@ -37,7 +37,7 @@ public class TapoSmartDeviceService : ISmartDeviceService
 
     public async Task SetPowerAsync(string deviceId, bool enabled, CancellationToken cancellationToken = default)
     {
-        var endpoint = $"api/devices/{Uri.EscapeDataString(deviceId)}/power?enabled={enabled.ToString().ToLowerInvariant()}";
+        string endpoint = $"api/devices/{Uri.EscapeDataString(deviceId)}/power?enabled={enabled.ToString().ToLowerInvariant()}";
 
         using var response = await _httpClient.PostAsync(
             endpoint,
@@ -50,9 +50,11 @@ public class TapoSmartDeviceService : ISmartDeviceService
     public async Task SetBrightnessAsync(string deviceId, int brightness, CancellationToken cancellationToken = default)
     {
         if (brightness is < 1 or > 100)
+        {
             throw new ArgumentOutOfRangeException(nameof(brightness));
+        }
 
-        var endpoint = $"api/devices/{Uri.EscapeDataString(deviceId)}/brightness?brightness={brightness}";
+        string endpoint = $"api/devices/{Uri.EscapeDataString(deviceId)}/brightness?brightness={brightness}";
         using var response = await _httpClient.PostAsync(endpoint, null, cancellationToken);
         response.EnsureSuccessStatusCode();
     }
@@ -60,9 +62,11 @@ public class TapoSmartDeviceService : ISmartDeviceService
     public async Task SetPresetAsync(string deviceId, string preset, CancellationToken cancellationToken = default)
     {
         if (preset is not ("relax" or "bright"))
+        {
             throw new ArgumentException("Unknown lighting preset.", nameof(preset));
+        }
 
-        var endpoint = $"api/devices/{Uri.EscapeDataString(deviceId)}/preset?preset={preset}";
+        string endpoint = $"api/devices/{Uri.EscapeDataString(deviceId)}/preset?preset={preset}";
         using var response = await _httpClient.PostAsync(endpoint, null, cancellationToken);
         response.EnsureSuccessStatusCode();
     }

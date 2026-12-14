@@ -4,8 +4,5 @@ namespace DigitalDashboard.Services;
 
 public class ClockService : IClockService
 {
-    public DateTime GetCurrentTime()
-    {
-        return DateTime.Now;
-    }
+    public DateTime GetCurrentTime() => DateTime.Now;
 }

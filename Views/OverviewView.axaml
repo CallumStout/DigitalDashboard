@@ -1,0 +1,69 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:DigitalDashboard.ViewModels"
+             xmlns:views="using:DigitalDashboard.Views"
+             xmlns:models="using:DigitalDashboard.Models"
+             xmlns:icons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+             x:Class="DigitalDashboard.Views.OverviewView"
+             x:DataType="vm:DashboardViewModel">
+    <Grid RowDefinitions="1.45*,*" RowSpacing="10" Margin="10,10,12,12">
+        <Border CornerRadius="20" BorderBrush="#385477" BorderThickness="1" ClipToBounds="True">
+            <Grid>
+                <Grid.Background>
+                    <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
+                        <GradientStop Color="#101C37" Offset="0"/>
+                        <GradientStop Color="#142946" Offset="0.6"/>
+                        <GradientStop Color="#253754" Offset="1"/>
+                    </LinearGradientBrush>
+                </Grid.Background>
+                <Border IsHitTestVisible="False" IsVisible="{Binding !IsNightMode}">
+                    <Border.Background>
+                        <RadialGradientBrush Center="22%,100%" GradientOrigin="22%,100%" RadiusX="76%" RadiusY="105%">
+                            <GradientStop Color="#79515D" Offset="0"/>
+                            <GradientStop Color="#3F4266" Offset="0.37"/>
+                            <GradientStop Color="#003F4266" Offset="1"/>
+                        </RadialGradientBrush>
+                    </Border.Background>
+                </Border>
+                <Border IsHitTestVisible="False" IsVisible="{Binding Weather.SelectedWeatherLocation.IsDaylight, FallbackValue=False}">
+                    <Border.Background>
+                        <RadialGradientBrush Center="98%,4%" GradientOrigin="98%,4%" RadiusX="70%" RadiusY="115%">
+                            <GradientStop Color="#AA39718A" Offset="0"/>
+                            <GradientStop Color="#0039718A" Offset="1"/>
+                        </RadialGradientBrush>
+                    </Border.Background>
+                </Border>
+                <Grid ColumnDefinitions="0.95*,1.05*" Margin="16,10">
+                    <Grid DataContext="{Binding Clock}" RowDefinitions="*,Auto" Margin="8,4,16,7">
+                        <StackPanel VerticalAlignment="Center" Spacing="3">
+                            <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left">
+                                <StackPanel Orientation="Horizontal" Spacing="7">
+                                    <TextBlock Text="{Binding Time}" FontSize="86" FontWeight="SemiBold" LetterSpacing="-4" Foreground="#F6F4FF"/>
+                                    <TextBlock Text="{Binding Seconds}" FontSize="23" FontWeight="Medium" Foreground="#BAC8E2"
+                                               VerticalAlignment="Bottom" Margin="0,0,3,16"/>
+                                </StackPanel>
+                            </Viewbox>
+                            <TextBlock Text="{Binding Date}" FontSize="18" FontWeight="Medium" Foreground="#E0E8FA" TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <Border Grid.Row="1" Height="2" CornerRadius="1">
+                            <Border.Background>
+                                <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,0%">
+                                    <GradientStop Color="#F2AC89" Offset="0"/>
+                                    <GradientStop Color="#8B9EDB" Offset="0.53"/>
+                                    <GradientStop Color="#008B9EDB" Offset="1"/>
+                                </LinearGradientBrush>
+                            </Border.Background>
+                        </Border>
+                    </Grid>
+                    <views:WeatherView Grid.Column="1" DataContext="{Binding Weather}"/>
+                </Grid>
+            </Grid>
+        </Border>
+
+        <Grid Grid.Row="1" ColumnDefinitions="*,*,*" ColumnSpacing="10">
+            <views:CalendarView DataContext="{Binding Calendar}"/>
+            <views:LightsView Grid.Column="1" DataContext="{Binding Devices}"/>
+            <views:NowPlayingView Grid.Column="2" DataContext="{Binding Spotify}"/>
+        </Grid>
+    </Grid>
+</UserControl>

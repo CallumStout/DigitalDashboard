@@ -1,0 +1,50 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:DigitalDashboard.ViewModels"
+             xmlns:views="using:DigitalDashboard.Views"
+             xmlns:models="using:DigitalDashboard.Models"
+             xmlns:icons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+             x:Class="DigitalDashboard.Views.LightsView"
+             x:DataType="vm:SmartDevicesViewModel">
+    <Border Classes="card overviewCard">
+        <Grid RowDefinitions="Auto,*,48" RowSpacing="6">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <icons:MaterialIcon Kind="LightbulbOutline" Width="19" Height="19" Foreground="#FFD49A"/>
+                <TextBlock Text="Lights" Classes="sectionTitle"/>
+            </StackPanel>
+            <ScrollViewer x:Name="LightsScroller" Grid.Row="1" Background="Transparent" IsScrollInertiaEnabled="True"
+                          VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                          IsVisible="{Binding HasOverviewLights}">
+                <ItemsControl ItemsSource="{Binding OverviewLights}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><UniformGrid Columns="{Binding OverviewLightColumns}"/></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:SmartDeviceViewModel">
+                            <Button Classes="lightPower" Classes.powerOn="{Binding HasConfirmedPowerOn}" Command="{Binding ToggleCommand}"
+                                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="7,3" Margin="0,0,4,4"
+                                    AutomationProperties.Name="{Binding Name, StringFormat='Toggle power for {0}'}">
+                                <StackPanel Spacing="2">
+                                    <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock Text="{Binding Status}" Classes="lightStatus" FontSize="12" TextTrimming="CharacterEllipsis"/>
+                                </StackPanel>
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+            <TextBlock Grid.Row="1" Text="No lights available" Classes="muted" FontSize="14"
+                       TextWrapping="Wrap" IsVisible="{Binding !HasOverviewLights}"/>
+            <Button Grid.Row="2" Classes="skyControl" Command="{Binding $parent[views:OverviewView].((vm:DashboardViewModel)DataContext).NavigateCommand}" CommandParameter="{x:Static vm:DashboardSection.Plugs}" HorizontalAlignment="Stretch"
+                    AutomationProperties.Name="View plugs" ToolTip.Tip="{Binding PlugAvailability}" Padding="5,0">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="4">
+                    <StackPanel>
+                        <TextBlock Text="Plugs" FontSize="13" FontWeight="SemiBold" TextAlignment="Center"/>
+                        <TextBlock Text="{Binding PlugSummary}" FontSize="12" Classes="muted" TextTrimming="CharacterEllipsis"/>
+                    </StackPanel>
+                    <icons:MaterialIcon Grid.Column="1" Kind="ChevronRight" Width="16" Height="16" VerticalAlignment="Center"/>
+                </Grid>
+            </Button>
+        </Grid>
+    </Border>
+</UserControl>

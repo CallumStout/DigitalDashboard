@@ -20,7 +20,9 @@ internal static class ScrollViewerExtensions
             if (e.Source is Visual source
                 && (source.FindAncestorOfType<Button>(includeSelf: true) != null
                     || source.FindAncestorOfType<Slider>(includeSelf: true) != null))
+            {
                 return;
+            }
 
             if (e.Pointer.Type != PointerType.Mouse
                 || !e.GetCurrentPoint(viewer).Properties.IsLeftButtonPressed
@@ -42,7 +44,7 @@ internal static class ScrollViewerExtensions
                 return;
             }
 
-            var currentY = e.GetPosition(viewer).Y;
+            double currentY = e.GetPosition(viewer).Y;
             viewer.Offset = new Vector(viewer.Offset.X, viewer.Offset.Y + previousY - currentY);
             previousY = currentY;
             e.Handled = true;

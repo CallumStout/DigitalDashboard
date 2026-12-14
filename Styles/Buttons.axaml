@@ -1,0 +1,95 @@
+<Styles xmlns="https://github.com/avaloniaui">
+    <Style Selector="Button">
+        <Setter Property="FontSize" Value="16"/>
+        <Setter Property="MinHeight" Value="48"/>
+        <Setter Property="MinWidth" Value="48"/>
+        <Setter Property="CornerRadius" Value="8"/>
+        <Setter Property="HorizontalContentAlignment" Value="Center"/>
+        <Setter Property="VerticalContentAlignment" Value="Center"/>
+        <Setter Property="Background" Value="{DynamicResource ControlBrush}"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+    </Style>
+    <Style Selector="Button:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource ControlHoverBrush}"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+    </Style>
+    <Style Selector="Button:pressed /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource ControlPressedBrush}"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+    </Style>
+    <Style Selector="Button:disabled">
+        <Setter Property="Opacity" Value="0.8"/>
+    </Style>
+    <Style Selector="Button:disabled /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource ControlBrush}"/>
+        <Setter Property="Foreground" Value="{DynamicResource MutedTextBrush}"/>
+    </Style>
+    <Style Selector="Button.skyControl, Button.lightPower">
+        <Setter Property="Background" Value="#293A54"/>
+        <Setter Property="BorderBrush" Value="#425878"/>
+        <Setter Property="BorderThickness" Value="1"/>
+    </Style>
+    <Style Selector="Button.skyControl:pointerover /template/ ContentPresenter, Button.lightPower:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="#364D6D"/>
+    </Style>
+    <Style Selector="Button.skyControl:pressed /template/ ContentPresenter, Button.lightPower:pressed /template/ ContentPresenter">
+        <Setter Property="Background" Value="#415B81"/>
+    </Style>
+    <Style Selector="Button.weatherArrow">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="Padding" Value="0"/>
+    </Style>
+    <Style Selector="Button.weatherArrow:pointerover /template/ ContentPresenter, Button.weatherArrow:pressed /template/ ContentPresenter">
+        <Setter Property="Background" Value="Transparent"/>
+    </Style>
+    <Style Selector="Button.weatherArrow Border.arrowFace">
+        <Setter Property="Width" Value="32"/>
+        <Setter Property="Height" Value="32"/>
+        <Setter Property="CornerRadius" Value="8"/>
+        <Setter Property="Background" Value="#293A54"/>
+        <Setter Property="BorderBrush" Value="#425878"/>
+        <Setter Property="BorderThickness" Value="1"/>
+    </Style>
+    <Style Selector="Button.weatherArrow:pointerover Border.arrowFace">
+        <Setter Property="Background" Value="#364D6D"/>
+    </Style>
+    <Style Selector="Button.weatherArrow:pressed Border.arrowFace">
+        <Setter Property="Background" Value="#415B81"/>
+    </Style>
+    <Style Selector="Button.lightPower.powerOn">
+        <Setter Property="Background" Value="#483629"/>
+        <Setter Property="BorderBrush" Value="#9C764D"/>
+    </Style>
+    <Style Selector="Button.lightPower.powerOn:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="#58412E"/>
+    </Style>
+    <Style Selector="Button.lightPower.powerOn:pressed /template/ ContentPresenter">
+        <Setter Property="Background" Value="#654831"/>
+    </Style>
+    <Style Selector="Button.lightPower.powerOn TextBlock.lightStatus">
+        <Setter Property="Foreground" Value="#FFD49A"/>
+    </Style>
+    <!-- Touch drivers may leave the pointer hovering after release. Keep
+         transport colours stable in that state; only a held press darkens. -->
+    <Style Selector="Button.transport:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource ControlBrush}"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+    </Style>
+    <Style Selector="Button.transport:pressed /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource ControlPressedBrush}"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+    </Style>
+    <Style Selector="Button.transport.play:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource TertiaryBrush}"/>
+        <Setter Property="Foreground" Value="{DynamicResource CanvasBrush}"/>
+    </Style>
+    <Style Selector="Button.transport.play:pressed /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource TertiaryPressedBrush}"/>
+        <Setter Property="Foreground" Value="{DynamicResource CanvasBrush}"/>
+    </Style>
+    <Style Selector="Button.transport.play:disabled /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource TertiaryBrush}"/>
+        <Setter Property="Foreground" Value="{DynamicResource CanvasBrush}"/>
+    </Style>
+</Styles>

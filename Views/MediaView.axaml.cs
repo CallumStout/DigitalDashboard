@@ -1,10 +1,10 @@
+using System;
+using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
-using System;
-using System.Linq;
 
 namespace DigitalDashboard.Views;
 
@@ -25,19 +25,33 @@ public partial class MediaView : UserControl
         LibraryList.AddHandler(PointerReleasedEvent, OnLibraryReleased, RoutingStrategies.Tunnel, true);
         LibraryList.PointerCaptureLost += (_, e) =>
         {
-            if (_pointer == e.Pointer && e.Pointer.Captured != LibraryList) ResetDrag();
+            if (_pointer == e.Pointer && e.Pointer.Captured != LibraryList)
+            {
+                ResetDrag();
+            }
         };
         DetachedFromVisualTree += (_, _) => ResetDrag();
     }
 
     private void OnLibraryPressed(object? sender, PointerPressedEventArgs e)
     {
-        if (_pointer != null || !e.GetCurrentPoint(LibraryList).Properties.IsLeftButtonPressed) return;
+        if (_pointer != null || !e.GetCurrentPoint(LibraryList).Properties.IsLeftButtonPressed)
+        {
+            return;
+        }
         // Leave the scrollbar's own thumb and track gestures alone.
         if (e.Source is Visual source && source.GetVisualAncestors()
-            .Any(v => v is Avalonia.Controls.Primitives.ScrollBar)) return;
+            .Any(v => v is Avalonia.Controls.Primitives.ScrollBar))
+        {
+            return;
+        }
+
         _scroller = LibraryList.GetVisualDescendants().OfType<ScrollViewer>().FirstOrDefault();
-        if (_scroller == null || _scroller.Extent.Height <= _scroller.Viewport.Height) return;
+        if (_scroller == null || _scroller.Extent.Height <= _scroller.Viewport.Height)
+        {
+            return;
+        }
+
         _pointer = e.Pointer;
         _pressPosition = e.GetPosition(LibraryList);
         _initialOffset = _scroller.Offset;
@@ -46,9 +60,17 @@ public partial class MediaView : UserControl
 
     private void OnLibraryMoved(object? sender, PointerEventArgs e)
     {
-        if (_pointer != e.Pointer || _scroller == null) return;
-        var distance = e.GetPosition(LibraryList).Y - _pressPosition.Y;
-        if (!_dragging && Math.Abs(distance) < 8) return;
+        if (_pointer != e.Pointer || _scroller == null)
+        {
+            return;
+        }
+
+        double distance = e.GetPosition(LibraryList).Y - _pressPosition.Y;
+        if (!_dragging && Math.Abs(distance) < 8)
+        {
+            return;
+        }
+
         if (!_dragging)
         {
             _dragging = true;
@@ -62,8 +84,16 @@ public partial class MediaView : UserControl
 
     private void OnLibraryReleased(object? sender, PointerReleasedEventArgs e)
     {
-        if (_pointer != e.Pointer) return;
-        if (_dragging) e.Handled = true;
+        if (_pointer != e.Pointer)
+        {
+            return;
+        }
+
+        if (_dragging)
+        {
+            e.Handled = true;
+        }
+
         ResetDrag();
     }
 
@@ -73,6 +103,9 @@ public partial class MediaView : UserControl
         _pointer = null;
         _scroller = null;
         _dragging = false;
-        if (pointer?.Captured == LibraryList) pointer.Capture(null);
+        if (pointer?.Captured == LibraryList)
+        {
+            pointer.Capture(null);
+        }
     }
 }

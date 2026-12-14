@@ -1,7 +1,7 @@
+using System;
 using Avalonia.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
 using DigitalDashboard.Models;
-using System;
 
 namespace DigitalDashboard.ViewModels;
 

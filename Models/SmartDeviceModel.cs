@@ -1,4 +1,4 @@
-﻿namespace DigitalDashboard.Models;
+namespace DigitalDashboard.Models;
 
 public class SmartDeviceModel
 {

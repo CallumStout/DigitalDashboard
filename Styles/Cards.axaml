@@ -1,0 +1,13 @@
+<Styles xmlns="https://github.com/avaloniaui">
+    <Style Selector="Border.card">
+        <Setter Property="Background" Value="{DynamicResource CardBrush}"/>
+        <Setter Property="CornerRadius" Value="12"/>
+        <Setter Property="Padding" Value="12"/>
+    </Style>
+    <Style Selector="Border.overviewCard">
+        <Setter Property="Background" Value="#1A2438"/>
+        <Setter Property="BorderBrush" Value="#35455F"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="CornerRadius" Value="15"/>
+    </Style>
+</Styles>

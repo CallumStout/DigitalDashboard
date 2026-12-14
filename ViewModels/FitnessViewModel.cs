@@ -1,25 +1,22 @@
+using System;
+using System.Diagnostics;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using DigitalDashboard.Models;
 using DigitalDashboard.Services;
-using System;
-using System.Diagnostics;
-using System.Globalization;
-using System.Linq;
-using System.Text.Json;
-using System.Threading;
-using System.Threading.Tasks;
+using static DigitalDashboard.ViewModels.FitnessFormatting;
 
 namespace DigitalDashboard.ViewModels;
 
 public partial class FitnessViewModel : ViewModelBase, IDisposable
 {
-    private const string Missing = "—";
     private readonly CancellationTokenSource _cancellation = new();
     private readonly IGarminService _garminService;
     private readonly RefreshScheduler _refreshScheduler;
-    private GarminFitness? _previous;
-    private DateTime _readingDate;
+    private readonly FitnessDataProcessor _processor;
     private bool _isDisposed;
 
     [ObservableProperty] private string _watchSync = "Watch sync unknown";
@@ -42,15 +39,13 @@ public partial class FitnessViewModel : ViewModelBase, IDisposable
 
     public IAsyncRelayCommand RefreshCommand => _refreshScheduler.RefreshCommand;
 
-    public FitnessViewModel(IGarminService garminService)
+    public FitnessViewModel(IGarminService garminService, IClockService clock, INetworkMonitor network)
     {
-        _garminService = garminService;
-        _refreshScheduler = new RefreshScheduler(TimeSpan.FromMinutes(10), TimeSpan.FromMinutes(1), _ => RefreshAsync());
-        _refreshScheduler.RequestRefresh();
-    }
+        ArgumentNullException.ThrowIfNull(clock);
 
-    public void OnNetworkRestored()
-    {
+        _processor = new FitnessDataProcessor(clock);
+        _garminService = garminService;
+        _refreshScheduler = new RefreshScheduler(network, TimeSpan.FromMinutes(10), TimeSpan.FromMinutes(1), _ => RefreshAsync());
         _refreshScheduler.RequestRefresh();
     }
 
@@ -76,31 +71,15 @@ public partial class FitnessViewModel : ViewModelBase, IDisposable
             return false;
         }
 
-        var complete = data is (not null, not null, not null, not null, not null);
-        
-        ApplyResponse(data, !complete);
-        
-        return complete;
+        var reading = _processor.Process(data);
+        ApplyResponse(data, reading);
+        return !reading.NeedsRetry;
     }
 
-    private void ApplyResponse(GarminFitness data, bool retry)
+    private void ApplyResponse(GarminFitness data, FitnessReading reading)
     {
-        var now = DateTime.Now;
-        var previous = _readingDate == now.Date ? _previous : null;
-        var readings = new GarminFitness(
-            data.Summary ?? previous?.Summary,
-            data.Sleep ?? previous?.Sleep,
-            data.HeartRate ?? previous?.HeartRate,
-            data.BodyBattery ?? previous?.BodyBattery,
-            data.Activities ?? _previous?.Activities);
-
+        var (readings, now, sync, oldSync, retry) = reading;
         UpdateFitness(readings);
-        _readingDate = now.Date;
-        _previous = readings;
-
-        var sync = GetWatchSync(readings.Summary?.LastSyncTimestampGMT ?? default);
-        var oldSync = sync.HasValue && now - sync.Value >= TimeSpan.FromMinutes(30);
-
         IsStale = retry || oldSync;
         WatchSync = sync.HasValue ? $"Watch synced {sync:d MMM HH:mm}" : "Watch sync unknown";
 
@@ -111,9 +90,9 @@ public partial class FitnessViewModel : ViewModelBase, IDisposable
 
         if (retry)
         {
-            var unavailable = data is (null, null, null, null, null) ? "Garmin offline" : "Partial update";
+            string unavailable = data is (null, null, null, null, null) ? "Garmin offline" : "Partial update";
             Status = $"{unavailable} · Retrying in 1 min";
-           
+
             if (readings != data)
             {
                 Status += " · Showing saved data";
@@ -122,26 +101,9 @@ public partial class FitnessViewModel : ViewModelBase, IDisposable
             return;
         }
 
-        var waiting = Steps == Missing && Calories == Missing && RestingHeartRate == Missing
+        bool waiting = Steps == Missing && Calories == Missing && RestingHeartRate == Missing
             && BodyBattery == Missing && SleepDuration == Missing && SleepScore == Missing;
         Status = waiting ? $"Checked {now:HH:mm} · Waiting for today’s readings" : $"Garmin checked {now:HH:mm}";
-    }
-
-    private static DateTime? GetWatchSync(JsonElement timestamp)
-    {
-        if (timestamp.ValueKind == JsonValueKind.String && DateTimeOffset.TryParse(timestamp.GetString(),
-            CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var sync))
-        {
-            return sync.LocalDateTime;
-        }
-
-        if (timestamp.ValueKind == JsonValueKind.Number && timestamp.TryGetInt64(out var milliseconds)
-            && milliseconds is > 0 and <= 253402300799999)
-        {
-            return DateTimeOffset.FromUnixTimeMilliseconds(milliseconds).LocalDateTime;
-        }
-
-        return null;
     }
 
     private void UpdateFitness(GarminFitness data)
@@ -156,7 +118,7 @@ public partial class FitnessViewModel : ViewModelBase, IDisposable
         Calories = summary?.TotalKilocalories?.ToString("N0") ?? Missing;
         RestingHeartRate = (data.HeartRate?.RestingHeartRate ?? summary?.RestingHeartRate)?.ToString() ?? Missing;
 
-        var battery = data.BodyBattery?
+        long?[]? battery = data.BodyBattery?
             .SelectMany(day => day?.BodyBatteryValuesArray ?? [])
             .LastOrDefault(sample => sample is [_, >= 0 and <= 100, ..]);
 
@@ -193,34 +155,7 @@ public partial class FitnessViewModel : ViewModelBase, IDisposable
             : $"{run.ActivityName ?? "Running"} · {FormatDate(run.StartTimeLocal)}";
         RunDistance = FormatDistance(run?.Distance);
         RunDuration = FormatDuration(run?.Duration);
-        RunPace = run?.Distance is > 0 && run.Duration is > 0
-            ? FormatDuration(run.Duration * 1000 / run.Distance)
-            : Missing;
-    }
-
-    private static string FormatDate(string? value)
-    {
-        return DateTime.TryParseExact(value, "yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture,
-            DateTimeStyles.None, out var date) ? date.ToString("d MMM") : Missing;
-    }
-
-    private static string FormatDistance(double? metres)
-    {
-        return metres is > 0 ? $"{metres / 1000:0.00} km" : Missing;
-    }
-
-    private static string FormatDuration(double? seconds)
-    {
-        if (seconds is not > 0 or > int.MaxValue)
-        {
-            return Missing;
-        }
-
-        var time = TimeSpan.FromSeconds(Math.Round(seconds.Value));
-        
-        return time.TotalHours >= 1
-            ? $"{(int)time.TotalHours}:{time.Minutes:D2}:{time.Seconds:D2}"
-            : $"{time.Minutes}:{time.Seconds:D2}";
+        RunPace = FormatDuration(FitnessDataProcessor.PaceSecondsPerKm(run));
     }
 
     public void Dispose()

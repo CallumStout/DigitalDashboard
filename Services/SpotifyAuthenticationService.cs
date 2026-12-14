@@ -1,4 +1,3 @@
-﻿using SpotifyAPI.Web;
 using System;
 using System.Diagnostics;
 using System.IO;
@@ -6,6 +5,7 @@ using System.Linq;
 using System.Net;
 using System.Text.Json;
 using System.Threading.Tasks;
+using SpotifyAPI.Web;
 
 public class SpotifyAuthenticationService
 {
@@ -24,7 +24,7 @@ public class SpotifyAuthenticationService
     {
         _clientId = clientId;
 
-        var directory = Path.Combine(
+        string directory = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
             "DigitalDashboard");
 
@@ -37,7 +37,7 @@ public class SpotifyAuthenticationService
     {
         if (File.Exists(_tokenPath))
         {
-            var json = await File.ReadAllTextAsync(_tokenPath);
+            string json = await File.ReadAllTextAsync(_tokenPath);
 
             var savedToken = JsonSerializer.Deserialize<PKCETokenResponse>(json);
 
@@ -74,12 +74,12 @@ public class SpotifyAuthenticationService
 
         var context = await listener.GetContextAsync();
 
-        var code = context.Request.QueryString["code"];
-        var error = context.Request.QueryString["error"];
+        string? code = context.Request.QueryString["code"];
+        string? error = context.Request.QueryString["error"];
 
-        const string response = "Spotify authentication complete. You can close this window.";
+        const string Response = "Spotify authentication complete. You can close this window.";
 
-        var buffer = System.Text.Encoding.UTF8.GetBytes(response);
+        byte[] buffer = System.Text.Encoding.UTF8.GetBytes(Response);
 
         context.Response.ContentLength64 = buffer.Length;
         await context.Response.OutputStream.WriteAsync(buffer);
@@ -135,12 +135,16 @@ public class SpotifyAuthenticationService
 
                 // OAuth refresh responses may omit an unchanged scope.
                 if (string.IsNullOrWhiteSpace(refreshedToken.Scope))
+                {
                     refreshedToken.Scope = grantedScope;
+                }
                 else
+                {
                     grantedScope = refreshedToken.Scope;
+                }
 
-                var json = JsonSerializer.Serialize(refreshedToken);
-                var temporaryPath = _tokenPath + ".tmp";
+                string json = JsonSerializer.Serialize(refreshedToken);
+                string temporaryPath = _tokenPath + ".tmp";
 
                 File.WriteAllText(temporaryPath, json);
                 File.Move(temporaryPath, _tokenPath, true);

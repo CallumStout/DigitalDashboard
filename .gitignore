@@ -9,12 +9,19 @@ google-credentials.json
 client_secret*.json
 credentials.json
 
+# Spotify OAuth settings and token cache
+spotify-settings.json
+spotify-token.json
+
 # OAuth token storage
 Google.Apis.Auth/
 google-tokens/
 tokens/
 
-# User-specific settings
+# Local environment and user-specific settings
+.env
+.env.*
+!.env.example
 appsettings.json
 *.rsuser
 *.suo

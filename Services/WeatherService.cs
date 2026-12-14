@@ -1,14 +1,14 @@
-using DigitalDashboard.Models;
-using Material.Icons;
 using System;
-using System.Linq;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Net.Http;
 using System.Net.Http.Json;
 using System.Text.Json.Serialization;
 using System.Threading;
 using System.Threading.Tasks;
+using DigitalDashboard.Models;
+using Material.Icons;
 
 namespace DigitalDashboard.Services;
 
@@ -23,7 +23,9 @@ public class WeatherService : IWeatherService
 
     public async Task<Weather> GetCurrentWeatherAsync(WeatherLocation location, CancellationToken cancellationToken = default)
     {
-        var weatherUrl = string.Create(CultureInfo.InvariantCulture,
+        ArgumentNullException.ThrowIfNull(location);
+
+        string weatherUrl = string.Create(CultureInfo.InvariantCulture,
             $"https://api.open-meteo.com/v1/forecast?latitude={location.Latitude}&longitude={location.Longitude}")
             + "&current=temperature_2m,weather_code,relative_humidity_2m,wind_speed_10m,wind_direction_10m,is_day&temperature_unit=celsius&wind_speed_unit=mph&hourly=temperature_2m,weather_code,is_day,uv_index,precipitation_probability&daily=temperature_2m_max&timezone=auto&forecast_days=2";
 
@@ -37,7 +39,7 @@ public class WeatherService : IWeatherService
         var hourly = response.Hourly;
         var nextHours = hourly?.Time.Select((time, index) => (time, index))
             .Where(item => item.time > response.Current.Time).Take(12).ToArray() ?? [];
-        var currentHour = hourly?.Time.Select((time, index) => (time, index))
+        int currentHour = hourly?.Time.Select((time, index) => (time, index))
             .LastOrDefault(item => item.time <= response.Current.Time).index ?? 0;
 
         return new Weather

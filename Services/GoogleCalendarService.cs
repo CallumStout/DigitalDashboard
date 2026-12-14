@@ -1,14 +1,14 @@
-﻿using DigitalDashboard.Models;
-using Google.Apis.Auth.OAuth2;
-using Google.Apis.Calendar.v3;
-using Google.Apis.Services;
-using Google.Apis.Util.Store;
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using DigitalDashboard.Models;
+using Google.Apis.Auth.OAuth2;
+using Google.Apis.Calendar.v3;
+using Google.Apis.Services;
+using Google.Apis.Util.Store;
 
 namespace DigitalDashboard.Services;
 
@@ -19,7 +19,7 @@ public class GoogleCalendarService : ICalendarService
 
     public GoogleCalendarService()
     {
-        var appDataPath = Path.Combine(
+        string appDataPath = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
             "DigitalDashboard");
 
@@ -56,7 +56,6 @@ public class GoogleCalendarService : ICalendarService
         request.SingleEvents = true;
         request.OrderBy = EventsResource.ListRequest.OrderByEnum.StartTime;
 
-        // Bound stalled reads without imposing a deadline on interactive sign-in.
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeout.CancelAfter(TimeSpan.FromSeconds(20));
         var response = await request.ExecuteAsync(timeout.Token);

@@ -121,6 +121,17 @@ The current bridge does not return the current brightness, so the slider is labe
 
 Each Retry button checks one unavailable device. Controls stay disabled until a valid state loads and while the dashboard applies a power, brightness or preset change. A successful refresh restores control after a failed command.
 
+## Dashboard structure and tests
+
+`DashboardView` hosts navigation and the pages. `OverviewView` holds the clock,
+weather, calendar, lights and compact Spotify player. The overview and the
+dedicated pages share the same device and playback view models. Shared visual
+styles live in `Styles/`.
+
+Run `dotnet test DigitalDashboard.slnx` to check refresh and retry behaviour,
+device updates, Garmin readings, Spotify queues and both display sizes.
+The UI tests run headlessly with simulated services and need no sign-in.
+
 ## Run locally
 
 Install the .NET 10 SDK, configure the files described below, then run from the
@@ -144,6 +155,12 @@ dotnet run --project DigitalDashboard.csproj -- --preview
 The preview uses a 1024×600 client area. For an 800×480 panel, pass
 `--preview=800x480`. Preview sizes are in logical pixels, so monitor density
 and OS scaling affect how large the window looks physically.
+
+## Bridge addresses
+
+The optional `TapoBaseAddress` and `GarminBaseAddress` keys in `appsettings.json`
+default to `http://127.0.0.1:8765/` and `http://127.0.0.1:8766/` respectively.
+Use an HTTP or HTTPS URL ending in a slash. Existing settings work without changes.
 
 ## Weather locations
 
@@ -227,5 +244,6 @@ loaded events.
 Keep credentials, OAuth tokens, and personal `appsettings.json` out of Git. The
 repository ignores `google-credentials.json`, `client_secret*.json`, `credentials.json`,
 `Google.Apis.Auth/`, `google-tokens/`, and `tokens/`, as well as personal settings.
+It also ignores `spotify-settings.json`, `spotify-token.json` and local `.env` files.
 Credentials and tokens belong in the application data folder, outside the checkout.
 Ignore rules do not remove files that were already tracked by Git.
