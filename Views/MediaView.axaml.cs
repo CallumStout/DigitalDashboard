@@ -4,7 +4,9 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Threading;
 using Avalonia.VisualTree;
+using DigitalDashboard.ViewModels;
 
 namespace DigitalDashboard.Views;
 
@@ -19,6 +21,25 @@ public partial class MediaView : UserControl
     public MediaView()
     {
         InitializeComponent();
+        KeyboardPanel.Target = SearchBox;
+        KeyboardPanel.Dismissed += HideSearchKeyboard;
+        KeyboardPanel.PropertyChanged += (_, e) =>
+        {
+            if (e.Property == IsVisibleProperty && KeyboardPanel.IsVisible)
+            {
+                KeyboardPanel.Reset();
+                Dispatcher.UIThread.Post(() =>
+                {
+                    if (KeyboardPanel.IsEffectivelyVisible)
+                    {
+                        SearchBox.Focus();
+                    }
+                });
+            }
+        };
+        SearchBox.AddHandler(PointerPressedEvent, OnSearchPressed, RoutingStrategies.Tunnel, true);
+        SearchBox.KeyDown += OnSearchKeyDown;
+
         // Observe input before the row button, including events it has handled.
         LibraryList.AddHandler(PointerPressedEvent, OnLibraryPressed, RoutingStrategies.Tunnel, true);
         LibraryList.AddHandler(PointerMovedEvent, OnLibraryMoved, RoutingStrategies.Tunnel, true);
@@ -31,6 +52,36 @@ public partial class MediaView : UserControl
             }
         };
         DetachedFromVisualTree += (_, _) => ResetDrag();
+    }
+
+    private void OnSearchPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (SearchBox.DataContext is SpotifyLibraryViewModel library)
+        {
+            library.IsKeyboardOpen = true;
+        }
+    }
+
+    private void HideSearchKeyboard()
+    {
+        if (SearchBox.DataContext is SpotifyLibraryViewModel library)
+        {
+            library.IsKeyboardOpen = false;
+        }
+    }
+
+    private void OnSearchKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Escape)
+        {
+            HideSearchKeyboard();
+            e.Handled = true;
+        }
+        else if (e.Key == Key.Enter && SearchBox.DataContext is SpotifyLibraryViewModel library)
+        {
+            library.SearchCommand.Execute(null);
+            e.Handled = true;
+        }
     }
 
     private void OnLibraryPressed(object? sender, PointerPressedEventArgs e)

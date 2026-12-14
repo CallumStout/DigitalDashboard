@@ -50,6 +50,7 @@ public sealed partial class SpotifyLibraryViewModel : ViewModelBase, IDisposable
     [ObservableProperty] private string _libraryStatus = "";
     [ObservableProperty] private string _searchQuery = "";
     [ObservableProperty] private bool _isSearch;
+    [ObservableProperty] private bool _isKeyboardOpen;
     private int? _libraryOffset;
     private string _submittedQuery = "";
     public ObservableCollection<SpotifyLibraryItemViewModel> LibraryItems { get; } = [];
@@ -102,6 +103,7 @@ public sealed partial class SpotifyLibraryViewModel : ViewModelBase, IDisposable
         IsSearch = category == SpotifyCategory.Search;
         _submittedQuery = "";
         IsBrowsing = true;
+        IsKeyboardOpen = IsSearch;
         ClearLibrary();
         LibraryFailed = false;
         LibraryStatus = IsSearch ? "Enter a song or artist to search" : "";
@@ -112,7 +114,11 @@ public sealed partial class SpotifyLibraryViewModel : ViewModelBase, IDisposable
     }
 
     [RelayCommand]
-    private void CloseLibrary() => IsBrowsing = false;
+    private void CloseLibrary()
+    {
+        IsKeyboardOpen = false;
+        IsBrowsing = false;
+    }
 
     [RelayCommand]
     private async Task SearchAsync()
@@ -122,6 +128,7 @@ public sealed partial class SpotifyLibraryViewModel : ViewModelBase, IDisposable
             return;
         }
 
+        IsKeyboardOpen = false;
         _submittedQuery = SearchQuery.Trim();
         ClearLibrary();
         await LoadLibraryAsync();

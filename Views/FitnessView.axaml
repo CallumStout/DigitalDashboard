@@ -131,7 +131,7 @@
                         <TextBlock Grid.Row="1" Classes="muted" Text="{Binding ActivityMessage}"
                                    IsVisible="{Binding !RecentActivities.Length}" VerticalAlignment="Center" HorizontalAlignment="Center"/>
                         <ScrollViewer Grid.Row="1" x:Name="ActivitiesScroller" Background="Transparent" IsScrollInertiaEnabled="True"
-                                      HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                                      HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Hidden">
                             <ItemsControl ItemsSource="{Binding RecentActivities}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate x:DataType="vm:FitnessActivity">

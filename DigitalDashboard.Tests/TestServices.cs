@@ -76,7 +76,7 @@ internal sealed class TestSpotify : ISpotifyService
 {
     public Task<CurrentlyPlayingContext?> GetCurrentlyPlayingAsync() => Task.FromResult<CurrentlyPlayingContext?>(null);
     public Task<SpotifyLibraryPage> GetLibraryAsync(SpotifyCategory category, int offset, string query) =>
-        Task.FromResult(new SpotifyLibraryPage([new("Track", "Artist", "spotify:track:1")], null));
+        Task.FromResult(new SpotifyLibraryPage([new(category == SpotifyCategory.Search ? query : "Track", "Artist", "spotify:track:1")], null));
     public Task PlayAsync(SpotifyLibraryItem item, IReadOnlyList<string>? trackUris = null) => Task.CompletedTask;
     public Task SetShuffleAsync(bool enabled) => Task.CompletedTask;
     public Task SetRepeatAsync(string mode) => Task.CompletedTask;

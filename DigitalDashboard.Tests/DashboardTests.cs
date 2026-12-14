@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
+using Avalonia.Input;
 using Avalonia.VisualTree;
 using DigitalDashboard.Configuration;
 using DigitalDashboard.Models;
@@ -294,6 +295,97 @@ public class DashboardTests
         Assert.That(Find<ListBox>(view).IsEffectivelyVisible, Is.True);
         Assert.That(dashboard.Spotify.Library.LibraryItems, Has.Count.EqualTo(1));
     });
+
+    private static Point Centre(Window window, Control target) =>
+        target.TranslatePoint(new Point(target.Bounds.Width / 2, target.Bounds.Height / 2), window)!.Value;
+
+    private static void Tap(Window window, Control target)
+    {
+        Point point = Centre(window, target);
+        window.MouseMove(point);
+        window.MouseDown(point, MouseButton.Left);
+        window.MouseUp(point, MouseButton.Left);
+        window.UpdateLayout();
+    }
+
+    [TestCase(800, 480)]
+    [TestCase(1024, 600)]
+    public Task TouchKeyboardSubmitsSongAndReopensForEditing(int width, int height) =>
+        WithDashboard(width, height, async (window, dashboard) =>
+        {
+            // Arrange
+            dashboard.NavigateCommand.Execute(DashboardSection.Media);
+            window.UpdateLayout();
+            var media = Find<MediaView>(window);
+            var keyboard = Find<SearchKeyboard>(media);
+            var input = Find<TextBox>(media);
+            var tile = media.GetVisualDescendants().OfType<Button>()
+                .Single(b => Equals(b.CommandParameter, SpotifyCategory.Search));
+            var submit = media.GetVisualDescendants().OfType<Button>().Single(b => Equals(b.Content, "Search"));
+            void Press(string label) => Tap(window, keyboard.GetVisualDescendants().OfType<Button>()
+                .Single(b => Equals(b.Content, label)));
+
+            // Act
+            Tap(window, tile);
+            await Task.Yield();
+            bool opened = keyboard.IsEffectivelyVisible && input.IsFocused;
+            bool touchSized = keyboard.GetVisualDescendants().OfType<Button>()
+                .All(b => b.Bounds.Width >= 48 && b.Bounds.Height >= 48);
+            Press("Shift");
+            Press("U");
+            Press("Space");
+            Press("123");
+            Press("3");
+            Press("Backspace");
+            Press("2");
+            Tap(window, submit);
+            bool resultsShown = !keyboard.IsEffectivelyVisible && Find<ListBox>(media).IsEffectivelyVisible;
+            Tap(window, input);
+            bool reopened = keyboard.IsEffectivelyVisible;
+            Press("Clear");
+            Press("Hide");
+
+            // Assert
+            Assert.That(opened, Is.True);
+            Assert.That(touchSized, Is.True);
+            Assert.That(resultsShown, Is.True);
+            Assert.That(dashboard.Spotify.Library.LibraryItems.Single().Name, Is.EqualTo("U 2"));
+            Assert.That(reopened, Is.True);
+            Assert.That(input.Text, Is.Null.Or.Empty);
+            Assert.That(keyboard.IsEffectivelyVisible, Is.False);
+        });
+
+    [TestCase(800, 480)]
+    [TestCase(1024, 600)]
+    public Task RecentActivitiesScrollWithoutVisibleBar(int width, int height) =>
+        WithDashboard(width, height, (window, dashboard) =>
+        {
+            // Arrange
+            dashboard.NavigateCommand.Execute(DashboardSection.Fitness);
+            dashboard.Fitness.RecentActivities = Enumerable.Range(1, 20)
+                .Select(n => new FitnessActivity($"Run {n}", "1 Dec", "5 km", "25:00")).ToArray();
+            window.UpdateLayout();
+            var scroller = Find<FitnessView>(window).GetVisualDescendants().OfType<ScrollViewer>()
+                .Single(s => s.Name == "ActivitiesScroller");
+            Point centre = Centre(window, scroller);
+
+            // Act
+            window.MouseMove(centre);
+            window.MouseWheel(centre, new Vector(0, -1));
+            window.UpdateLayout();
+            double afterWheel = scroller.Offset.Y;
+            window.MouseDown(centre, MouseButton.Left);
+            Point end = centre - new Vector(0, 24);
+            window.MouseMove(end, RawInputModifiers.LeftMouseButton);
+            window.MouseUp(end, MouseButton.Left);
+
+            // Assert
+            Assert.That(scroller.VerticalScrollBarVisibility, Is.EqualTo(Avalonia.Controls.Primitives.ScrollBarVisibility.Hidden));
+            Assert.That(scroller.IsScrollInertiaEnabled, Is.True);
+            Assert.That(afterWheel, Is.Positive);
+            Assert.That(scroller.Offset.Y, Is.GreaterThan(afterWheel));
+            return Task.CompletedTask;
+        });
 
     [TestCase(DashboardSection.Fitness, DashboardSection.Overview)]
     [TestCase(DashboardSection.Security, DashboardSection.Fitness)]
