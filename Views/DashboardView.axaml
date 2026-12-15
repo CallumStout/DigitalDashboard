@@ -30,8 +30,8 @@
             </Border>
         </Grid>
         <Border Background="Black"
-                Opacity="0.44"
-                IsVisible="{Binding IsNightMode}"
+                Opacity="0.95"
+                IsVisible="{Binding Clock.IsNightMode}"
                 IsHitTestVisible="False"/>
     </Grid>
 </UserControl>

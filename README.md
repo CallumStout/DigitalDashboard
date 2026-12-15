@@ -7,8 +7,9 @@ The dusk-themed home overview is designed for 7-inch landscape displays at
 800×480 and 1024×600. A persistent navigation rail sits beside a large clock and
 weather panel, with the agenda, lights and plug summary, and Spotify controls
 below. The sky has a daylight tint for the selected weather location. Night mode
-dims the display and softens the horizon glow. Buttons have a minimum 48×48
-logical-pixel touch target, with spacing between adjacent controls.
+automatically dims the display and softens the horizon glow from 23:00 to 07:00
+local time. Buttons have a minimum 48×48 logical-pixel touch target, with spacing
+between adjacent controls.
 Use native display resolution and check OS display scaling on the target device.
 
 The clock, configured weather locations, and Google Calendar retain their live

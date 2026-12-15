@@ -17,9 +17,6 @@ public sealed partial class DashboardViewModel(
     public FitnessViewModel Fitness { get; } = fitness;
 
     [ObservableProperty]
-    private bool _isNightMode;
-
-    [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsOverview))]
     [NotifyPropertyChangedFor(nameof(IsMedia))]
     [NotifyPropertyChangedFor(nameof(IsFitness))]

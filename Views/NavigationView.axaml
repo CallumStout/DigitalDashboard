@@ -46,16 +46,8 @@
                     </StackPanel>
                 </Button>
             </StackPanel>
-            <StackPanel Grid.Row="1" Margin="0,0,0,4">
-                <TextBlock Text="Night mode" Classes="muted" FontSize="12" TextAlignment="Center"/>
-                <ToggleSwitch IsChecked="{Binding IsNightMode, Mode=TwoWay}"
-                              OnContent="" OffContent=""
-                              AutomationProperties.Name="Night mode"
-                              HorizontalAlignment="Center"
-                              MinHeight="48"/>
-                <TextBlock Text="Digital Home" FontSize="14" FontWeight="SemiBold" Foreground="#C8D7EE"
-                           TextAlignment="Center"/>
-            </StackPanel>
+            <TextBlock Grid.Row="1" Margin="0,0,0,4" Text="Digital Home" FontSize="14"
+                       FontWeight="SemiBold" Foreground="#C8D7EE" TextAlignment="Center"/>
         </Grid>
     </Border>
 </UserControl>

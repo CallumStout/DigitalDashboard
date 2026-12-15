@@ -9,6 +9,9 @@ public sealed partial class ClockViewModel : ViewModelBase, IDisposable
 {
     private readonly IClockService _clockService;
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMilliseconds(100) };
+    private bool _isNightMode;
+
+    public bool IsNightMode => _isNightMode;
 
     [ObservableProperty]
     private string _time = string.Empty;
@@ -27,10 +30,11 @@ public sealed partial class ClockViewModel : ViewModelBase, IDisposable
         _timer.Start();
     }
 
-    private void UpdateClock()
+    internal void UpdateClock()
     {
         var now = _clockService.GetCurrentTime();
 
+        SetProperty(ref _isNightMode, now.Hour is >= 23 or < 7, nameof(IsNightMode));
         Time = now.ToString("HH:mm");
         Seconds = now.ToString("ss");
         Date = now.ToString("dddd, dd MMMM");

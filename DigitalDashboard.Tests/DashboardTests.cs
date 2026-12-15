@@ -40,6 +40,42 @@ public class DashboardTests
     };
 
     [Test]
+    public Task NightModeFollowsLocalTimeAcrossMidnight() => RunOnUiThread(() =>
+    {
+        // Arrange
+        var start = new DateTime(2026, 12, 14, 23, 0, 0);
+        var end = new DateTime(2026, 12, 15, 7, 0, 0);
+        var clock = new TestClock { Now = start.AddSeconds(-1) };
+
+        // Act
+        using var viewModel = new ClockViewModel(clock);
+        bool beforeStart = viewModel.IsNightMode;
+
+        clock.Now = start;
+        viewModel.UpdateClock();
+        bool atStart = viewModel.IsNightMode;
+
+        clock.Now = end.AddSeconds(-1);
+        viewModel.UpdateClock();
+        bool beforeEnd = viewModel.IsNightMode;
+        using var restarted = new ClockViewModel(clock);
+        bool afterRestart = restarted.IsNightMode;
+
+        clock.Now = end;
+        viewModel.UpdateClock();
+        bool atEnd = viewModel.IsNightMode;
+
+        // Assert
+        Assert.That(beforeStart, Is.False);
+        Assert.That(atStart, Is.True);
+        Assert.That(beforeEnd, Is.True);
+        Assert.That(afterRestart, Is.True);
+        Assert.That(atEnd, Is.False);
+
+        return Task.CompletedTask;
+    });
+
+    [Test]
     public Task SchedulerRejectsOverlap() => RunOnUiThread(async () =>
     {
         // Arrange

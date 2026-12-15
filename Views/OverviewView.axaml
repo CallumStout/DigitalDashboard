@@ -16,7 +16,7 @@
                         <GradientStop Color="#253754" Offset="1"/>
                     </LinearGradientBrush>
                 </Grid.Background>
-                <Border IsHitTestVisible="False" IsVisible="{Binding !IsNightMode}">
+                <Border IsHitTestVisible="False" IsVisible="{Binding !Clock.IsNightMode}">
                     <Border.Background>
                         <RadialGradientBrush Center="22%,100%" GradientOrigin="22%,100%" RadiusX="76%" RadiusY="105%">
                             <GradientStop Color="#79515D" Offset="0"/>
