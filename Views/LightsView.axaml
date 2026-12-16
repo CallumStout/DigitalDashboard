@@ -13,7 +13,6 @@
                 <TextBlock Text="Lights" Classes="sectionTitle"/>
             </StackPanel>
             <ScrollViewer x:Name="LightsScroller" Grid.Row="1" Background="Transparent" IsScrollInertiaEnabled="True"
-                          VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
                           IsVisible="{Binding HasOverviewLights}">
                 <ItemsControl ItemsSource="{Binding OverviewLights}">
                     <ItemsControl.ItemsPanel>

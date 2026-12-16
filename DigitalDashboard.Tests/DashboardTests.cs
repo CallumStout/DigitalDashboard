@@ -286,6 +286,111 @@ public class DashboardTests
         Assert.That(dashboard.Spotify.Library.LibraryItems, Has.Count.EqualTo(1));
     });
 
+    [TestCase(SpotifyCategory.Search)]
+    [TestCase(SpotifyCategory.LikedSongs)]
+    [TestCase(SpotifyCategory.TopTracks)]
+    [TestCase(SpotifyCategory.Recent)]
+    [TestCase(SpotifyCategory.Playlists)]
+    public Task SelectionStartsPlaybackWithoutFetchingAnotherPage(SpotifyCategory category)
+    {
+        // Arrange
+        bool playlist = category == SpotifyCategory.Playlists;
+        var selection = new SpotifyLibraryItem("Selection", "Artist", playlist ? "spotify:playlist:2" : "spotify:track:2", playlist);
+        var next = new SpotifyLibraryItem("Next", "Artist", "spotify:track:3");
+        var service = new TestSpotify
+        {
+            FirstPage = new SpotifyLibraryPage([selection, next], 2)
+        };
+
+        return WithDashboard(1024, 600, async (_, dashboard) =>
+        {
+            SpotifyLibraryViewModel library = dashboard.Spotify.Library;
+
+            await library.BrowseCommand.ExecuteAsync(category);
+
+            if (category == SpotifyCategory.Search)
+            {
+                library.SearchQuery = "Selection";
+
+                await library.SearchCommand.ExecuteAsync(null);
+            }
+
+            // Act
+            await dashboard.Spotify.PlayItemCommand.ExecuteAsync(library.LibraryItems.First().Item);
+
+            // Assert
+            Assert.That(service.LibraryRequests, Is.EqualTo(1));
+            Assert.That(service.PlayedItem, Is.EqualTo(selection));
+            Assert.That(service.PlayedTracks, Is.EqualTo(playlist ? null : new[] { selection.Uri, next.Uri }));
+        }, service);
+    }
+
+    [Test]
+    public Task SongSelectionBypassesPendingPollAndIgnoresItsResult()
+    {
+        // Arrange
+        var service = new TestSpotify();
+        var pending = new TaskCompletionSource<SpotifyAPI.Web.CurrentlyPlayingContext?>();
+        var song = new SpotifyLibraryItem("New song", "Artist", "spotify:track:new");
+
+        return WithDashboard(1024, 600, async (_, dashboard) =>
+        {
+            SpotifyViewModel player = dashboard.Spotify;
+            service.PendingPlayback = pending.Task;
+            Task poll = player.RefreshCommand.ExecuteAsync(null);
+            service.PendingPlayback = null;
+
+            // Act
+            Task selection = player.PlayItemCommand.ExecuteAsync(song);
+            bool startedBeforePollCompleted = service.PlayedTracks != null;
+            pending.SetResult(null);
+
+            await Task.WhenAll(poll, selection);
+
+            // Assert
+            Assert.That(startedBeforePollCompleted, Is.True);
+            Assert.That(player.TrackName, Is.EqualTo(song.Name));
+            Assert.That(player.IsPlaying, Is.True);
+        }, service);
+    }
+
+    [Test]
+    public Task SongSelectionRechecksPlaybackWhenSpotifyStillReportsThePreviousSong()
+    {
+        // Arrange
+        var service = new TestSpotify();
+        var song = new SpotifyLibraryItem("New song", "Artist", "spotify:track:new");
+        var previous = new SpotifyAPI.Web.CurrentlyPlayingContext
+        {
+            Item = new SpotifyAPI.Web.FullTrack { Name = "Previous song", Uri = "spotify:track:old" },
+            IsPlaying = true
+        };
+
+        return WithDashboard(1024, 600, async (_, dashboard) =>
+        {
+            SpotifyViewModel player = dashboard.Spotify;
+            var updated = new TaskCompletionSource();
+            player.PropertyChanged += (_, change) =>
+            {
+                if (change.PropertyName == nameof(player.TrackName) && player.TrackName == song.Name)
+                {
+                    updated.TrySetResult();
+                }
+            };
+            service.PendingPlayback = Task.FromResult<SpotifyAPI.Web.CurrentlyPlayingContext?>(previous);
+
+            // Act
+            await player.PlayItemCommand.ExecuteAsync(song);
+
+            service.PendingPlayback = null;
+
+            await updated.Task.WaitAsync(TimeSpan.FromSeconds(2));
+
+            // Assert
+            Assert.That(player.TrackName, Is.EqualTo(song.Name));
+        }, service);
+    }
+
     [Test]
     public Task DevicePickerOnlyEnablesAvailableInactiveDevices() =>
         WithSpotifyPlayer((window, player, _) =>
@@ -390,7 +495,9 @@ public class DashboardTests
 
             // Act
             Tap(window, tile);
+
             await Task.Yield();
+
             bool opened = keyboard.IsEffectivelyVisible && input.IsFocused;
             bool touchSized = keyboard.GetVisualDescendants().OfType<Button>()
                 .All(b => b.Bounds.Width >= 48 && b.Bounds.Height >= 48);
@@ -416,6 +523,49 @@ public class DashboardTests
             Assert.That(reopened, Is.True);
             Assert.That(input.Text, Is.Null.Or.Empty);
             Assert.That(keyboard.IsEffectivelyVisible, Is.False);
+        });
+
+    [TestCase(800, 480, SpotifyCategory.Search)]
+    [TestCase(1024, 600, SpotifyCategory.Search)]
+    [TestCase(1024, 600, SpotifyCategory.LikedSongs)]
+    [TestCase(1024, 600, SpotifyCategory.Playlists)]
+    [TestCase(1024, 600, SpotifyCategory.TopTracks)]
+    [TestCase(1024, 600, SpotifyCategory.Recent)]
+    public Task LibraryResultsScrollWithoutVisibleBar(int width, int height, SpotifyCategory category) =>
+        WithDashboard(width, height, async (window, dashboard) =>
+        {
+            // Arrange
+            dashboard.NavigateCommand.Execute(DashboardSection.Media);
+            SpotifyLibraryViewModel library = dashboard.Spotify.Library;
+
+            await library.BrowseCommand.ExecuteAsync(category);
+
+            if (category == SpotifyCategory.Search)
+            {
+                library.SearchQuery = "Song";
+                await library.SearchCommand.ExecuteAsync(null);
+            }
+            for (int i = 1; i <= 10; i++)
+            {
+                library.LibraryItems.Add(new SpotifyLibraryItemViewModel(new SpotifyLibraryItem($"Song {i}", "Artist", $"spotify:track:{i}")));
+            }
+
+            window.UpdateLayout();
+            ScrollViewer scroller = Find<ScrollViewer>(Find<ListBox>(Find<MediaView>(window)));
+            Point centre = Centre(window, scroller);
+
+            // Act
+            window.MouseMove(centre);
+            window.MouseDown(centre, MouseButton.Left);
+            Point end = centre - new Vector(0, 48);
+            window.MouseMove(end, RawInputModifiers.LeftMouseButton);
+            window.MouseUp(end, MouseButton.Left);
+            window.UpdateLayout();
+
+            // Assert
+            Assert.That(scroller.VerticalScrollBarVisibility, Is.EqualTo(Avalonia.Controls.Primitives.ScrollBarVisibility.Hidden));
+            Assert.That(scroller.IsScrollInertiaEnabled, Is.True);
+            Assert.That(scroller.Offset.Y, Is.Positive);
         });
 
     [TestCase(800, 480)]

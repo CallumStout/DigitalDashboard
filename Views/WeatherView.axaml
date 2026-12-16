@@ -13,7 +13,6 @@
                 <TextBlock Text="No weather location configured" Classes="muted" TextWrapping="Wrap"/>
             </StackPanel>
             <ScrollViewer x:Name="WeatherScroller" Background="Transparent" IsScrollInertiaEnabled="True"
-                          VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled"
                           IsVisible="{Binding !HasNoWeatherLocations}">
                 <ContentControl Content="{Binding SelectedWeatherLocation}" MinHeight="{Binding #WeatherScroller.Viewport.Height}"
                                 HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">

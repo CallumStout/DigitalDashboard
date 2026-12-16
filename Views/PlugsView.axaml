@@ -20,8 +20,7 @@
                 </StackPanel>
             </Grid>
         </Border>
-        <ScrollViewer x:Name="PlugsScroller" Grid.Row="1" Background="Transparent" IsScrollInertiaEnabled="True"
-                      VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled">
+        <ScrollViewer x:Name="PlugsScroller" Grid.Row="1" Background="Transparent" IsScrollInertiaEnabled="True">
             <ItemsControl ItemsSource="{Binding SmartDevices}">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate><WrapPanel Orientation="Horizontal"/></ItemsPanelTemplate>

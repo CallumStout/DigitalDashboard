@@ -76,7 +76,12 @@ internal sealed class TestSpotify : ISpotifyService
 {
     public List<Device> Devices { get; } = [];
     public CurrentlyPlayingContext? Playback { get; set; }
-    public Task<CurrentlyPlayingContext?> GetCurrentlyPlayingAsync() => Task.FromResult(Playback);
+    public Task<CurrentlyPlayingContext?>? PendingPlayback { get; set; }
+    public IReadOnlyList<string>? PlayedTracks { get; private set; }
+    public SpotifyLibraryItem? PlayedItem { get; private set; }
+    public SpotifyLibraryPage? FirstPage { get; set; }
+    public int LibraryRequests { get; private set; }
+    public Task<CurrentlyPlayingContext?> GetCurrentlyPlayingAsync() => PendingPlayback ?? Task.FromResult(Playback);
     public Task<IReadOnlyList<Device>> GetDevicesAsync() => Task.FromResult<IReadOnlyList<Device>>(Devices);
 
     public Task TransferPlaybackAsync(string deviceId)
@@ -100,9 +105,34 @@ internal sealed class TestSpotify : ISpotifyService
         return Task.CompletedTask;
     }
 
-    public Task<SpotifyLibraryPage> GetLibraryAsync(SpotifyCategory category, int offset, string query) =>
-        Task.FromResult(new SpotifyLibraryPage([new(category == SpotifyCategory.Search ? query : "Track", "Artist", "spotify:track:1")], null));
-    public Task PlayAsync(SpotifyLibraryItem item, IReadOnlyList<string>? trackUris = null) => Task.CompletedTask;
+    public Task<SpotifyLibraryPage> GetLibraryAsync(SpotifyCategory category, int offset, string query)
+    {
+        LibraryRequests++;
+
+        if (offset == 0 && FirstPage != null)
+        {
+            return Task.FromResult(FirstPage);
+        }
+
+        string name = category == SpotifyCategory.Search ? query : "Track";
+
+        return Task.FromResult(new SpotifyLibraryPage([new(name, "Artist", "spotify:track:1")], null));
+    }
+
+    public Task PlayAsync(SpotifyLibraryItem item, IReadOnlyList<string>? trackUris = null)
+    {
+        PlayedItem = item;
+        PlayedTracks = trackUris;
+        Playback = new CurrentlyPlayingContext
+        {
+            Device = Playback?.Device ?? new Device { IsActive = true },
+            Item = new FullTrack { Name = item.Name, Uri = item.Uri },
+            IsPlaying = true
+        };
+
+        return Task.CompletedTask;
+    }
+
     public Task SetShuffleAsync(bool enabled) => Task.CompletedTask;
     public Task SetRepeatAsync(string mode) => Task.CompletedTask;
     public Task PauseAsync() => Task.CompletedTask;

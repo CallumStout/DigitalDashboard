@@ -27,7 +27,7 @@ public partial class SpotifyViewModel : ViewModelBase, IDisposable
     private int _progressAnchorMs;
     private int _durationMs;
     private readonly CancellationTokenSource _lifetime = new();
-    private readonly SemaphoreSlim _requests = new(1, 1);
+    private int _playbackVersion;
     private bool _isRefreshing;
     private readonly CancellationToken _token;
     private string? _artworkUrl;
@@ -137,7 +137,7 @@ public partial class SpotifyViewModel : ViewModelBase, IDisposable
             return Task.CompletedTask;
         }
 
-        return UpdateAsync(Library.PreparePlayback(item));
+        return UpdateAsync(() => Library.PlayAsync(item), selectedItem: item);
     }
 
     [RelayCommand(CanExecute = nameof(CanControl))]
@@ -206,30 +206,26 @@ public partial class SpotifyViewModel : ViewModelBase, IDisposable
 
     // Timer ticks and bound commands run on the UI thread. Await preserves that
     // context, so there is no worker loop or per-property dispatcher queue.
-    private async Task UpdateAsync(Func<Task>? command = null, string? transferDeviceId = null)
+    private async Task UpdateAsync(Func<Task>? command = null, string? transferDeviceId = null,
+        SpotifyLibraryItem? selectedItem = null)
     {
         if (_disposed || IsLoading || (command == null && _isRefreshing))
         {
             return;
         }
 
-        // Poll quietly. A user command can wait for the current read without
-        // being dropped, while only user actions change button appearance.
-        if (command == null)
-        {
-            _isRefreshing = true;
-        }
-        else
+        // Start commands immediately and ignore any older poll still in flight.
+        int version = ++_playbackVersion;
+        _isRefreshing = command == null;
+
+        if (command != null)
         {
             IsLoading = true;
         }
 
-        bool acquired = false;
         bool commandCompleted = false;
         try
         {
-            await _requests.WaitAsync(_token);
-            acquired = true;
             if (command != null)
             {
                 Status = "Updating…";
@@ -239,6 +235,16 @@ public partial class SpotifyViewModel : ViewModelBase, IDisposable
             }
 
             var playback = await _spotifyService.GetCurrentlyPlayingAsync().WaitAsync(_token);
+
+            if (selectedItem != null)
+            {
+                string? uri = selectedItem.IsPlaylist ? playback?.Context?.Uri : (playback?.Item as FullTrack)?.Uri;
+
+                if (uri != selectedItem.Uri || playback?.IsPlaying != true)
+                {
+                    _ = RefreshAfterSelectionAsync(version);
+                }
+            }
 
             if (transferDeviceId != null)
             {
@@ -251,7 +257,7 @@ public partial class SpotifyViewModel : ViewModelBase, IDisposable
                 CloseDevicePicker();
             }
 
-            if (_disposed)
+            if (_disposed || version != _playbackVersion)
             {
                 return;
             }
@@ -289,12 +295,12 @@ public partial class SpotifyViewModel : ViewModelBase, IDisposable
 
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"Spotify request failed: {ex}");
-
-            if (_disposed)
+            if (_disposed || version != _playbackVersion)
             {
                 return;
             }
+
+            Console.Error.WriteLine($"Spotify request failed: {ex}");
 
             if (command != null)
             {
@@ -332,19 +338,28 @@ public partial class SpotifyViewModel : ViewModelBase, IDisposable
         }
         finally
         {
-            if (acquired)
-            {
-                _requests.Release();
-            }
-
-            if (command == null)
+            if (version == _playbackVersion && !_disposed)
             {
                 _isRefreshing = false;
-            }
-            else if (!_disposed)
-            {
                 IsLoading = false;
             }
+        }
+    }
+
+    private async Task RefreshAfterSelectionAsync(int version)
+    {
+        // Spotify can still report the previous song just after accepting Play.
+        try
+        {
+            await Task.Delay(350, _token);
+
+            if (version == _playbackVersion)
+            {
+                await RefreshAsync();
+            }
+        }
+        catch (OperationCanceledException) when (_token.IsCancellationRequested)
+        {
         }
     }
 

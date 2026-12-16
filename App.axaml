@@ -33,6 +33,10 @@
             </FluentTheme.Palettes>
         </FluentTheme>
         <icons:MaterialIconStyles/>
+        <Style Selector="ScrollViewer, ListBox">
+            <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Hidden"/>
+            <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled"/>
+        </Style>
         <Style Selector="Window">
             <Setter Property="Background" Value="{DynamicResource CanvasBrush}"/>
             <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>

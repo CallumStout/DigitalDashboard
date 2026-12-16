@@ -12,8 +12,7 @@
                 <icons:MaterialIcon Kind="CalendarOutline" Width="19" Height="19" Foreground="#9CB8FF"/>
                 <TextBlock Text="Up next" Classes="sectionTitle"/>
             </StackPanel>
-            <ScrollViewer x:Name="EventsScroller" Grid.Row="1" Background="Transparent" IsScrollInertiaEnabled="True"
-                          VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled">
+            <ScrollViewer x:Name="EventsScroller" Grid.Row="1" Background="Transparent" IsScrollInertiaEnabled="True">
                 <ItemsControl ItemsSource="{Binding CalendarEvents}">
                     <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Spacing="6"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>

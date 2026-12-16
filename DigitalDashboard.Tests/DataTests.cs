@@ -146,24 +146,16 @@ public class DataTests
     }
 
     [Test]
-    public async Task QueueStartsAtSelectionAndFollowsAllOffsets()
+    public void QueueStartsAtSelectionAndKeepsLoadedTracksInOrder()
     {
         // Arrange
         static SpotifyLibraryItem Track(int n) => new($"Track {n}", "", $"spotify:track:{n}");
-        var offsets = new List<int>();
-        Task<SpotifyLibraryPage> Fetch(int offset)
-        {
-            offsets.Add(offset);
-            return Task.FromResult(offset == 10
-                ? new SpotifyLibraryPage([Track(3)], 20)
-                : new SpotifyLibraryPage([new("List", "", "spotify:playlist:1", true), Track(4)], null));
-        }
+        var playlist = new SpotifyLibraryItem("List", "", "spotify:playlist:1", true);
 
         // Act
-        string[] queue = await SpotifyPlaybackQueue.BuildAsync(Track(2), [Track(1), Track(2)], 10, Fetch, default);
+        string[] queue = SpotifyPlaybackQueue.Build(Track(2), [Track(1), Track(2), Track(3), playlist, Track(4)]);
 
         // Assert
-        Assert.That(offsets, Is.EqualTo(new[] { 10, 20 }));
         Assert.That(queue, Is.EqualTo(new[] { Track(2).Uri, Track(3).Uri, Track(4).Uri }));
     }
 }

@@ -183,25 +183,18 @@ public sealed partial class SpotifyLibraryViewModel : ViewModelBase, IDisposable
         }
     }
 
-    internal Func<Task> PreparePlayback(SpotifyLibraryItem item)
+    internal Task PlayAsync(SpotifyLibraryItem item)
     {
         IsBrowsing = false;
+
         if (item.IsPlaylist)
         {
-            return () => _spotifyService.PlayAsync(item);
+            return _spotifyService.PlayAsync(item);
         }
 
-        var tracks = LibraryItems.Select(row => row.Item).ToList();
-        var category = Category;
-        string query = _submittedQuery;
-        int? nextOffset = HasMore ? _libraryOffset : null;
-        return async () =>
-        {
-            string[] sequence = await SpotifyPlaybackQueue.BuildAsync(item, tracks, nextOffset,
-                offset => _spotifyService.GetLibraryAsync(category, offset, query), _token);
-            _token.ThrowIfCancellationRequested();
-            await _spotifyService.PlayAsync(item, sequence).WaitAsync(_token);
-        };
+        string[] sequence = SpotifyPlaybackQueue.Build(item, LibraryItems.Select(row => row.Item));
+
+        return _spotifyService.PlayAsync(item, sequence);
     }
 
     private void RetryFailedLibrary()
