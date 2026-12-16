@@ -19,26 +19,6 @@ public class DashboardTests
 {
     private HeadlessUnitTestSession _session = null!;
 
-    public static AppBuilder BuildAvaloniaApp() => AppBuilder.Configure<App>().UseHeadless(new());
-
-    [OneTimeSetUp]
-    public void StartSession() => _session = HeadlessUnitTestSession.StartNew(typeof(DashboardTests));
-
-    [OneTimeTearDown]
-    public void StopSession() => _session.Dispose();
-
-    private Task RunOnUiThread(Func<Task> test) => _session.Dispatch(async () =>
-    {
-        await test();
-        return true;
-    }, default);
-
-    private static AppSettings Settings => new()
-    {
-        WeatherLocations = new[] { "A", "B" }.Select(name =>
-            new WeatherLocation { Name = name, Latitude = 51, Longitude = 0 }).ToList()
-    };
-
     [Test]
     public Task NightModeFollowsLocalTimeAcrossMidnight() => RunOnUiThread(() =>
     {
@@ -240,32 +220,6 @@ public class DashboardTests
         Assert.That(service.BrightnessWrites, Is.Zero);
     });
 
-    private Task WithDashboard(int width, int height, Func<MainWindow, DashboardViewModel, Task> test) =>
-        RunOnUiThread(async () =>
-        {
-            var data = new TestData();
-            using var services = new ServiceCollection().AddDashboardServices(Settings).AddDashboardViewModels()
-                .AddSingleton<INetworkMonitor>(new TestNetwork()).AddSingleton<IClockService>(new TestClock())
-                .AddSingleton<IWeatherService>(data).AddSingleton<ICalendarService>(data).AddSingleton<IGarminService>(data)
-                .AddSingleton<ISmartDeviceService>(new TestDevices()).AddSingleton<ISpotifyService>(new TestSpotify())
-                .BuildServiceProvider();
-            var dashboard = services.GetRequiredService<DashboardViewModel>();
-            var window = new MainWindow { DataContext = dashboard };
-            window.ApplyPreviewArguments([$"--preview={width}x{height}"]);
-            window.Show();
-            try
-            {
-                window.UpdateLayout();
-                await test(window, dashboard);
-            }
-            finally
-            {
-                window.Close();
-            }
-        });
-
-    private static T Find<T>(Control parent) where T : Control => parent.GetVisualDescendants().OfType<T>().Single();
-
     [TestCase(800, 480)]
     [TestCase(1024, 600)]
     public Task OverviewShowsSharedCards(int width, int height) => WithDashboard(width, height, (window, dashboard) =>
@@ -332,17 +286,90 @@ public class DashboardTests
         Assert.That(dashboard.Spotify.Library.LibraryItems, Has.Count.EqualTo(1));
     });
 
-    private static Point Centre(Window window, Control target) =>
-        target.TranslatePoint(new Point(target.Bounds.Width / 2, target.Bounds.Height / 2), window)!.Value;
+    [Test]
+    public Task DevicePickerOnlyEnablesAvailableInactiveDevices() =>
+        WithSpotifyPlayer((window, player, _) =>
+        {
+            // Arrange
+            Button volumeUp = MediaButton(window, player.VolumeUpCommand);
 
-    private static void Tap(Window window, Control target)
-    {
-        Point point = Centre(window, target);
-        window.MouseMove(point);
-        window.MouseDown(point, MouseButton.Left);
-        window.MouseUp(point, MouseButton.Left);
-        window.UpdateLayout();
-    }
+            // Act
+            Tap(window, MediaButton(window, player.OpenDevicePickerCommand));
+
+            // Assert
+            Assert.That(volumeUp.IsEffectivelyEnabled, Is.False);
+            Assert.That(player.IsDevicePickerOpen, Is.True);
+            Assert.That(player.Devices.First().IsActive, Is.True);
+            Assert.That(player.Devices.Single(device => device.CanSelect).Name, Is.EqualTo("Speaker"));
+            Assert.That(SelectableDevice(window).Bounds.Height, Is.GreaterThanOrEqualTo(48));
+        });
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public Task DeviceTransferPreservesPlaybackState(bool playing) =>
+        WithSpotifyPlayer((window, player, _) =>
+        {
+            // Arrange
+            Tap(window, MediaButton(window, player.OpenDevicePickerCommand));
+
+            // Act
+            Tap(window, SelectableDevice(window));
+
+            // Assert
+            Assert.That(player.IsDevicePickerOpen, Is.False);
+            Assert.That(player.DeviceLabel, Does.EndWith("Speaker"));
+            Assert.That(player.IsPlaying, Is.EqualTo(playing));
+        }, playing);
+
+    [Test]
+    public Task VolumeUpStopsAtMaximumOnNewDevice() =>
+        WithSpotifyPlayer((window, player, service) =>
+        {
+            // Arrange
+            Tap(window, MediaButton(window, player.OpenDevicePickerCommand));
+            Tap(window, SelectableDevice(window));
+
+            // Act
+            Tap(window, MediaButton(window, player.VolumeUpCommand));
+
+            // Assert
+            Assert.That(service.Playback!.Device.Name, Is.EqualTo("Speaker"));
+            Assert.That(service.Playback.Device.VolumePercent, Is.EqualTo(100));
+            Assert.That(player.VolumeLabel, Is.EqualTo("100%"));
+        });
+
+    [Test]
+    public Task UnavailableDeviceKeepsPickerOpenAndCurrentDeviceSelected() =>
+        WithSpotifyPlayer((window, player, service) =>
+        {
+            // Arrange
+            Tap(window, MediaButton(window, player.OpenDevicePickerCommand));
+            service.Devices.RemoveAll(device => !device.IsActive);
+
+            // Act
+            Tap(window, SelectableDevice(window));
+
+            // Assert
+            Assert.That(player.IsDevicePickerOpen, Is.True);
+            Assert.That(player.DeviceStatus, Does.Contain("Could not switch"));
+            Assert.That(player.DeviceLabel, Does.EndWith("Phone"));
+        });
+
+    [Test]
+    public Task RefreshClearsDevicesThatAreNoLongerAvailable() =>
+        WithSpotifyPlayer((window, player, service) =>
+        {
+            // Arrange
+            Tap(window, MediaButton(window, player.OpenDevicePickerCommand));
+            service.Devices.Clear();
+
+            // Act
+            Tap(window, MediaButton(window, player.RefreshDevicesCommand));
+
+            // Assert
+            Assert.That(player.Devices, Is.Empty);
+            Assert.That(player.DeviceStatus, Does.Contain("No devices"));
+        });
 
     [TestCase(800, 480)]
     [TestCase(1024, 600)]
@@ -442,4 +469,117 @@ public class DashboardTests
             Assert.That(dashboard.IsPlaceholder, Is.EqualTo(to is DashboardSection.Security or DashboardSection.Climate));
             return Task.CompletedTask;
         });
+
+    public static AppBuilder BuildAvaloniaApp() => AppBuilder.Configure<App>().UseHeadless(new());
+
+    [OneTimeSetUp]
+    public void StartSession() => _session = HeadlessUnitTestSession.StartNew(typeof(DashboardTests));
+
+    [OneTimeTearDown]
+    public void StopSession() => _session.Dispose();
+
+    private Task RunOnUiThread(Func<Task> test) => _session.Dispatch(async () =>
+    {
+        await test();
+        return true;
+    }, default);
+
+    private static AppSettings Settings => new()
+    {
+        WeatherLocations = new[] { "A", "B" }.Select(name =>
+            new WeatherLocation { Name = name, Latitude = 51, Longitude = 0 }).ToList()
+    };
+
+    private Task WithDashboard(int width, int height, Func<MainWindow, DashboardViewModel, Task> test,
+        TestSpotify? spotify = null) =>
+        RunOnUiThread(async () =>
+        {
+            var data = new TestData();
+            using var services = new ServiceCollection().AddDashboardServices(Settings).AddDashboardViewModels()
+                .AddSingleton<INetworkMonitor>(new TestNetwork()).AddSingleton<IClockService>(new TestClock())
+                .AddSingleton<IWeatherService>(data).AddSingleton<ICalendarService>(data).AddSingleton<IGarminService>(data)
+                .AddSingleton<ISmartDeviceService>(new TestDevices()).AddSingleton<ISpotifyService>(spotify ?? new TestSpotify())
+                .BuildServiceProvider();
+            var dashboard = services.GetRequiredService<DashboardViewModel>();
+            var window = new MainWindow { DataContext = dashboard };
+            window.ApplyPreviewArguments([$"--preview={width}x{height}"]);
+            window.Show();
+            try
+            {
+                window.UpdateLayout();
+                await test(window, dashboard);
+            }
+            finally
+            {
+                window.Close();
+            }
+        });
+
+    private static T Find<T>(Control parent) where T : Control => parent.GetVisualDescendants().OfType<T>().Single();
+
+    private Task WithSpotifyPlayer(Action<MainWindow, SpotifyViewModel, TestSpotify> test, bool playing = true)
+    {
+        var service = new TestSpotify();
+        var phone = new SpotifyAPI.Web.Device
+        {
+            Id = "1",
+            Name = "Phone",
+            Type = "Smartphone",
+            IsActive = true
+        };
+        var speaker = new SpotifyAPI.Web.Device
+        {
+            Id = "2",
+            Name = "Speaker",
+            Type = "Speaker",
+            SupportsVolume = true,
+            VolumePercent = 98
+        };
+        service.Devices.AddRange([speaker, phone]);
+        service.Devices.Add(new() { Name = "Missing ID" });
+        service.Devices.Add(new()
+        {
+            Id = "3",
+            IsRestricted = true
+        });
+        service.Playback = new()
+        {
+            Device = phone,
+            IsPlaying = playing,
+            Item = new SpotifyAPI.Web.FullTrack { Name = "Test track" }
+        };
+
+        return WithDashboard(1024, 600, async (window, dashboard) =>
+        {
+            dashboard.NavigateCommand.Execute(DashboardSection.Media);
+            SpotifyViewModel player = dashboard.Spotify;
+            await player.RefreshCommand.ExecuteAsync(null);
+            window.UpdateLayout();
+            test(window, player, service);
+        }, service);
+    }
+
+    private static Button MediaButton(Window window, object command)
+    {
+        return Find<MediaView>(window).GetVisualDescendants().OfType<Button>()
+            .Single(button => button.Command == command);
+    }
+
+    private static Button SelectableDevice(Window window)
+    {
+        return Find<MediaView>(window).GetVisualDescendants().OfType<Button>()
+            .Single(button => button.CommandParameter is SpotifyDeviceViewModel { CanSelect: true });
+    }
+
+    private static Point Centre(Window window, Control target) =>
+        target.TranslatePoint(new Point(target.Bounds.Width / 2, target.Bounds.Height / 2), window)!.Value;
+
+    private static void Tap(Window window, Control target)
+    {
+        Point point = Centre(window, target);
+        window.MouseMove(point);
+        window.MouseDown(point, MouseButton.Left);
+        window.MouseUp(point, MouseButton.Left);
+        window.UpdateLayout();
+    }
 }

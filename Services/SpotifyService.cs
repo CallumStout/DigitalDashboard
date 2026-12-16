@@ -47,6 +47,36 @@ public class SpotifyService : ISpotifyService
         return await client.Player.GetCurrentPlayback();
     }
 
+    public async Task<IReadOnlyList<Device>> GetDevicesAsync()
+    {
+        SpotifyClient client = await GetClientAsync();
+        DeviceResponse response = await client.Player.GetAvailableDevices();
+
+        return response.Devices ?? [];
+    }
+
+    public async Task TransferPlaybackAsync(string deviceId)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(deviceId);
+
+        SpotifyClient client = await GetClientAsync();
+
+        if (!await client.Player.TransferPlayback(new PlayerTransferPlaybackRequest([deviceId])))
+        {
+            throw new InvalidOperationException("Spotify did not accept the device transfer.");
+        }
+    }
+
+    public async Task SetVolumeAsync(int percent)
+    {
+        SpotifyClient client = await GetClientAsync();
+
+        if (!await client.Player.SetVolume(new PlayerVolumeRequest(Math.Clamp(percent, 0, 100))))
+        {
+            throw new InvalidOperationException("Spotify did not accept the volume change.");
+        }
+    }
+
     public async Task<SpotifyLibraryPage> GetLibraryAsync(SpotifyCategory category, int offset, string query)
     {
         var client = await GetClientAsync();

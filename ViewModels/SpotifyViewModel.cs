@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
 using System.Threading;
@@ -51,13 +52,82 @@ public partial class SpotifyViewModel : ViewModelBase, IDisposable
     [ObservableProperty] private string _status = "Connecting";
 
     [ObservableProperty] private bool _isConnected;
-    [ObservableProperty] private string _deviceLabel = "Open Spotify on your listening device";
+    [ObservableProperty] private string _deviceLabel = "Choose a device";
+    [ObservableProperty] private bool _isDevicePickerOpen;
+    [ObservableProperty] private IReadOnlyList<SpotifyDeviceViewModel> _devices = [];
+    [ObservableProperty] private string _deviceStatus = "";
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(VolumeLabel))]
+    [NotifyCanExecuteChangedFor(nameof(VolumeDownCommand), nameof(VolumeUpCommand))]
+    private int? _volume;
     [ObservableProperty] private string _playbackError = "";
     [ObservableProperty] private double _progressPercent;
     [ObservableProperty] private string _elapsed = "0:00";
     [ObservableProperty] private string _duration = "0:00";
     [ObservableProperty] private bool _shuffleEnabled;
     [ObservableProperty] private string _repeatMode = "off";
+
+    public string VolumeLabel => Volume.HasValue ? $"{Volume}%" : "—";
+
+    private bool CanLowerVolume() => CanControl() && Volume > 0;
+    private bool CanRaiseVolume() => CanControl() && Volume < 100;
+
+    [RelayCommand(CanExecute = nameof(CanLowerVolume))]
+    private Task VolumeDownAsync() => ChangeVolumeAsync(-5);
+
+    [RelayCommand(CanExecute = nameof(CanRaiseVolume))]
+    private Task VolumeUpAsync() => ChangeVolumeAsync(5);
+
+    private Task ChangeVolumeAsync(int change)
+    {
+        return UpdateAsync(() => Volume is int current
+            ? _spotifyService.SetVolumeAsync(Math.Clamp(current + change, 0, 100))
+            : Task.CompletedTask);
+    }
+
+    [RelayCommand]
+    private async Task OpenDevicePickerAsync()
+    {
+        IsDevicePickerOpen = true;
+        await RefreshDevicesCommand.ExecuteAsync(null);
+    }
+
+    [RelayCommand]
+    private void CloseDevicePicker() => IsDevicePickerOpen = false;
+
+    [RelayCommand]
+    private async Task RefreshDevicesAsync()
+    {
+        Devices = [];
+        DeviceStatus = "Looking for devices…";
+        try
+        {
+            IReadOnlyList<Device> devices = await _spotifyService.GetDevicesAsync().WaitAsync(_token);
+            Devices = devices.OrderByDescending(device => device.IsActive)
+                .Select(device => new SpotifyDeviceViewModel(device)).ToArray();
+            DeviceStatus = Devices.Count == 0 ? "No devices found. Wake your device and refresh." : "";
+        }
+        catch (OperationCanceledException) when (_token.IsCancellationRequested)
+        {
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Spotify device discovery failed: {ex}");
+            DeviceStatus = "Could not load devices. Tap refresh to retry.";
+        }
+    }
+
+    [RelayCommand]
+    private Task SelectDeviceAsync(SpotifyDeviceViewModel? device)
+    {
+        if (device == null || !device.CanSelect || !Devices.Contains(device))
+        {
+            return Task.CompletedTask;
+        }
+
+        DeviceStatus = "Switching devices…";
+        return UpdateAsync(() => _spotifyService.TransferPlaybackAsync(device.Id!), device.Id);
+    }
 
     [RelayCommand]
     private Task PlayItemAsync(SpotifyLibraryItem item)
@@ -136,7 +206,7 @@ public partial class SpotifyViewModel : ViewModelBase, IDisposable
 
     // Timer ticks and bound commands run on the UI thread. Await preserves that
     // context, so there is no worker loop or per-property dispatcher queue.
-    private async Task UpdateAsync(Func<Task>? command = null)
+    private async Task UpdateAsync(Func<Task>? command = null, string? transferDeviceId = null)
     {
         if (_disposed || IsLoading || (command == null && _isRefreshing))
         {
@@ -155,6 +225,7 @@ public partial class SpotifyViewModel : ViewModelBase, IDisposable
         }
 
         bool acquired = false;
+        bool commandCompleted = false;
         try
         {
             await _requests.WaitAsync(_token);
@@ -164,9 +235,21 @@ public partial class SpotifyViewModel : ViewModelBase, IDisposable
                 Status = "Updating…";
                 PlaybackError = "";
                 await command().WaitAsync(_token);
+                commandCompleted = true;
             }
 
             var playback = await _spotifyService.GetCurrentlyPlayingAsync().WaitAsync(_token);
+
+            if (transferDeviceId != null)
+            {
+                if (playback?.Device?.Id != transferDeviceId)
+                {
+                    await Task.Delay(500, _token);
+                    playback = await _spotifyService.GetCurrentlyPlayingAsync().WaitAsync(_token);
+                }
+
+                CloseDevicePicker();
+            }
 
             if (_disposed)
             {
@@ -175,12 +258,14 @@ public partial class SpotifyViewModel : ViewModelBase, IDisposable
 
             var track = playback?.Item as FullTrack;
 
+            PlaybackError = "";
             TrackName = track?.Name ?? "Nothing playing";
-            ArtistName = track == null ? "Open Spotify on a device" :
+            ArtistName = track == null ? "Spotify" :
                 string.Join(", ", track.Artists?.Select(artist => artist.Name) ?? Enumerable.Empty<string>());
             IsConnected = true;
-            HasPlayback = playback?.Device != null && !playback.Device.IsRestricted;
-            DeviceLabel = playback?.Device == null ? "Open Spotify on your listening device"
+            HasPlayback = playback?.Device is { IsActive: true, IsRestricted: false };
+            Volume = HasPlayback && playback!.Device.SupportsVolume ? playback.Device.VolumePercent : null;
+            DeviceLabel = playback?.Device?.IsActive != true ? "Choose a device"
                 : $"{(playback.IsPlaying ? "Playing" : "Connected")} on {playback.Device.Name}";
             _progressAnchorMs = playback?.ProgressMs ?? 0;
             _durationMs = track?.DurationMs ?? 0;
@@ -213,7 +298,20 @@ public partial class SpotifyViewModel : ViewModelBase, IDisposable
 
             if (command != null)
             {
-                PlaybackError = "Could not control Spotify. Start playback on your device and check Premium access.";
+                if (transferDeviceId != null && !commandCompleted)
+                {
+                    Devices = [];
+                    DeviceStatus = "Could not switch devices. Refresh and try again.";
+                }
+                else if (commandCompleted)
+                {
+                    CloseDevicePicker();
+                    PlaybackError = "Could not refresh playback. Retrying automatically.";
+                }
+                else
+                {
+                    PlaybackError = "Could not control Spotify. Check your device and Premium access.";
+                }
                 return;
             }
             IsConnected = false;
@@ -223,6 +321,7 @@ public partial class SpotifyViewModel : ViewModelBase, IDisposable
             ProgressPercent = 0;
             Elapsed = Duration = "0:00";
             HasPlayback = false;
+            Volume = null;
             IsPlaying = false;
             TrackName = "Spotify unavailable";
             ArtistName = "Retrying automatically";
@@ -317,5 +416,7 @@ public partial class SpotifyViewModel : ViewModelBase, IDisposable
         PreviousTrackCommand.NotifyCanExecuteChanged();
         ToggleShuffleCommand.NotifyCanExecuteChanged();
         CycleRepeatCommand.NotifyCanExecuteChanged();
+        VolumeDownCommand.NotifyCanExecuteChanged();
+        VolumeUpCommand.NotifyCanExecuteChanged();
     }
 }

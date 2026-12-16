@@ -8,6 +8,9 @@ namespace DigitalDashboard.Services;
 public interface ISpotifyService
 {
     Task<CurrentlyPlayingContext?> GetCurrentlyPlayingAsync();
+    Task<IReadOnlyList<Device>> GetDevicesAsync();
+    Task TransferPlaybackAsync(string deviceId);
+    Task SetVolumeAsync(int percent);
 
     Task<SpotifyLibraryPage> GetLibraryAsync(SpotifyCategory category, int offset, string query);
     Task PlayAsync(SpotifyLibraryItem item, IReadOnlyList<string>? trackUris = null);

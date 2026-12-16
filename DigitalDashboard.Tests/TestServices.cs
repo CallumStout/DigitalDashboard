@@ -74,7 +74,32 @@ internal sealed class TestData : IWeatherService, ICalendarService, IGarminServi
 
 internal sealed class TestSpotify : ISpotifyService
 {
-    public Task<CurrentlyPlayingContext?> GetCurrentlyPlayingAsync() => Task.FromResult<CurrentlyPlayingContext?>(null);
+    public List<Device> Devices { get; } = [];
+    public CurrentlyPlayingContext? Playback { get; set; }
+    public Task<CurrentlyPlayingContext?> GetCurrentlyPlayingAsync() => Task.FromResult(Playback);
+    public Task<IReadOnlyList<Device>> GetDevicesAsync() => Task.FromResult<IReadOnlyList<Device>>(Devices);
+
+    public Task TransferPlaybackAsync(string deviceId)
+    {
+        Device target = Devices.SingleOrDefault(device => device.Id == deviceId)
+            ?? throw new InvalidOperationException("The test device is no longer available.");
+
+        foreach (Device device in Devices)
+        {
+            device.IsActive = device == target;
+        }
+        Playback!.Device = target;
+
+        return Task.CompletedTask;
+    }
+
+    public Task SetVolumeAsync(int percent)
+    {
+        Playback!.Device.VolumePercent = percent;
+
+        return Task.CompletedTask;
+    }
+
     public Task<SpotifyLibraryPage> GetLibraryAsync(SpotifyCategory category, int offset, string query) =>
         Task.FromResult(new SpotifyLibraryPage([new(category == SpotifyCategory.Search ? query : "Track", "Artist", "spotify:track:1")], null));
     public Task PlayAsync(SpotifyLibraryItem item, IReadOnlyList<string>? trackUris = null) => Task.CompletedTask;
