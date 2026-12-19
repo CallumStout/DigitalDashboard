@@ -1,7 +1,9 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Shapes;
 using Avalonia.Headless;
 using Avalonia.Input;
+using Avalonia.Media;
 using Avalonia.VisualTree;
 using DigitalDashboard.Configuration;
 using DigitalDashboard.Models;
@@ -163,6 +165,104 @@ public class DashboardTests
         // Assert
         Assert.That(weather.SelectedWeatherLocation?.Name, Is.EqualTo("B"));
         return Task.CompletedTask;
+    });
+
+    [TestCase(0)]
+    [TestCase(1)]
+    public Task HighlightedWeatherDotFitsAtEitherEdge(int index) =>
+        WithDashboard(800, 480, (window, dashboard) =>
+        {
+            // Arrange
+            ItemsControl row = Find<WeatherView>(window).LocationDots;
+
+            // Act
+            if (index == 1)
+            {
+                dashboard.Weather.NextWeatherLocationCommand.Execute(null);
+            }
+
+            window.UpdateLayout();
+            Ellipse[] dots = row.GetVisualDescendants().OfType<Ellipse>().ToArray();
+            Ellipse selected = dots[index];
+            Point origin = selected.TranslatePoint(default, row)!.Value;
+            Point corner = selected.TranslatePoint(new Point(selected.Bounds.Width, selected.Bounds.Height), row)!.Value;
+
+            // Assert
+            Assert.That(selected.Classes.Contains("active"), Is.True);
+            Assert.That(selected.Bounds.Width, Is.GreaterThan(dots[1 - index].Bounds.Width));
+            Assert.That(origin.X, Is.GreaterThanOrEqualTo(0));
+            Assert.That(origin.Y, Is.GreaterThanOrEqualTo(0));
+            Assert.That(corner.X, Is.LessThanOrEqualTo(row.Bounds.Width));
+            Assert.That(corner.Y, Is.LessThanOrEqualTo(row.Bounds.Height));
+            return Task.CompletedTask;
+        });
+
+    [TestCase(-90, 5, "B", "B")]
+    [TestCase(90, -5, "C", "C")]
+    [TestCase(20, 0, "A", "C")]
+    [TestCase(0, 0, "A", null)]
+    [TestCase(10, -35, "A", null, true)]
+    public Task WeatherCardRespondsToHorizontalSwipes(int x, int y, string expectedLocation,
+        string? expectedPreview, bool scrolls = false) => RunOnUiThread(async () =>
+    {
+        // Arrange
+        AppSettings settings = Settings;
+        settings.WeatherLocations.Add(new WeatherLocation { Name = "C", Latitude = 52, Longitude = 0 });
+        using var weather = new WeatherViewModel(new TestData(), settings, new TestNetwork());
+        var card = new WeatherView { DataContext = weather };
+        var window = new Window { Content = card, Width = 400, Height = 90 };
+        window.Show();
+
+        try
+        {
+            window.UpdateLayout();
+            Point start = Centre(window, card);
+            Point end = start + new Vector(x, y);
+            var current = (TranslateTransform)card.WeatherScroller.RenderTransform!;
+            var preview = (TranslateTransform)card.PreviewScroller.RenderTransform!;
+            bool horizontal = expectedPreview is not null;
+
+            // Act
+            window.MouseMove(start);
+            window.MouseDown(start, MouseButton.Left);
+
+            if (horizontal)
+            {
+                window.MouseMove(start - new Vector(x, 0), RawInputModifiers.LeftMouseButton);
+            }
+
+            window.MouseMove(end, RawInputModifiers.LeftMouseButton);
+            window.UpdateLayout();
+            double dragOffset = current.X;
+            double previewOffset = preview.X;
+            string? previewName = (card.PreviewLocation.Content as WeatherLocationViewModel)?.Name;
+            window.MouseUp(end, MouseButton.Left);
+            double releaseOffset = current.X;
+
+            if (horizontal)
+            {
+                await Task.Delay(300); // Allow the 200 ms slide to finish.
+            }
+
+            // Assert
+            Assert.That(previewName, Is.EqualTo(expectedPreview));
+            Assert.That(dragOffset, Is.EqualTo(horizontal ? x : 0));
+
+            if (horizontal)
+            {
+                Assert.That(previewOffset, Is.EqualTo(x - Math.Sign(x) * card.WeatherScroller.Bounds.Width));
+                Assert.That(releaseOffset, Is.EqualTo(expectedLocation == "A" ? dragOffset : previewOffset));
+            }
+
+            Assert.That(current.X, Is.Zero);
+            Assert.That(card.PreviewScroller.IsVisible, Is.False);
+            Assert.That(weather.SelectedWeatherLocation?.Name, Is.EqualTo(expectedLocation));
+            Assert.That(card.WeatherScroller.Offset.Y > 0, Is.EqualTo(scrolls));
+        }
+        finally
+        {
+            window.Close();
+        }
     });
 
     [Test]

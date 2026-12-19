@@ -13,8 +13,8 @@ between adjacent controls.
 Use native display resolution and check OS display scaling on the target device.
 
 The clock, configured weather locations, and Google Calendar retain their live
-connections. The weather card shows one location at a time with previous/next
-buttons, wrapping through configured locations. It uses Celsius and mph, with
+connections. Swipe left on the weather card for the next location or right for
+the previous one. Locations wrap around. The card uses Celsius and mph, with
 current conditions, today's high, humidity, UV index and four forecasts across
 the next 12 hours in local time. Each forecast shows the chance of precipitation
 for the hour ending at that time. Data refreshes every ten minutes. AQI is not

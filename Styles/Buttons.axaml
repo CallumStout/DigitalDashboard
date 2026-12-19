@@ -35,28 +35,6 @@
     <Style Selector="Button.skyControl:pressed /template/ ContentPresenter, Button.lightPower:pressed /template/ ContentPresenter">
         <Setter Property="Background" Value="#415B81"/>
     </Style>
-    <Style Selector="Button.weatherArrow">
-        <Setter Property="Background" Value="Transparent"/>
-        <Setter Property="BorderThickness" Value="0"/>
-        <Setter Property="Padding" Value="0"/>
-    </Style>
-    <Style Selector="Button.weatherArrow:pointerover /template/ ContentPresenter, Button.weatherArrow:pressed /template/ ContentPresenter">
-        <Setter Property="Background" Value="Transparent"/>
-    </Style>
-    <Style Selector="Button.weatherArrow Border.arrowFace">
-        <Setter Property="Width" Value="32"/>
-        <Setter Property="Height" Value="32"/>
-        <Setter Property="CornerRadius" Value="8"/>
-        <Setter Property="Background" Value="#293A54"/>
-        <Setter Property="BorderBrush" Value="#425878"/>
-        <Setter Property="BorderThickness" Value="1"/>
-    </Style>
-    <Style Selector="Button.weatherArrow:pointerover Border.arrowFace">
-        <Setter Property="Background" Value="#364D6D"/>
-    </Style>
-    <Style Selector="Button.weatherArrow:pressed Border.arrowFace">
-        <Setter Property="Background" Value="#415B81"/>
-    </Style>
     <Style Selector="Button.lightPower.powerOn">
         <Setter Property="Background" Value="#483629"/>
         <Setter Property="BorderBrush" Value="#9C764D"/>

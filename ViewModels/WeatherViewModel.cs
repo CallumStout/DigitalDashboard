@@ -34,6 +34,12 @@ public sealed partial class WeatherViewModel : ViewModelBase, IDisposable
     [RelayCommand]
     private void NextWeatherLocation() => ChangeWeatherLocation(1);
 
+    internal WeatherLocationViewModel? GetAdjacentLocation(int offset) =>
+        HasMultipleWeatherLocations ? WeatherLocations[GetLocationIndex(offset)] : null;
+
+    private int GetLocationIndex(int offset) =>
+        (_weatherLocationIndex + offset + WeatherLocations.Count) % WeatherLocations.Count;
+
     private void ChangeWeatherLocation(int offset)
     {
         if (WeatherLocations.Count < 2)
@@ -41,7 +47,9 @@ public sealed partial class WeatherViewModel : ViewModelBase, IDisposable
             return;
         }
 
-        _weatherLocationIndex = (_weatherLocationIndex + offset + WeatherLocations.Count) % WeatherLocations.Count;
+        WeatherLocations[_weatherLocationIndex].IsSelected = false;
+        _weatherLocationIndex = GetLocationIndex(offset);
+        WeatherLocations[_weatherLocationIndex].IsSelected = true;
 
         OnPropertyChanged(nameof(SelectedWeatherLocation));
         OnPropertyChanged(nameof(WeatherLocationPosition));
@@ -53,7 +61,7 @@ public sealed partial class WeatherViewModel : ViewModelBase, IDisposable
 
         _weatherService = weatherService;
         WeatherLocations = settings.WeatherLocations
-            .Select(location => new WeatherLocationViewModel(location))
+            .Select((location, index) => new WeatherLocationViewModel(location) { IsSelected = index == 0 })
             .ToArray();
         _scheduler = new RefreshScheduler(network, TimeSpan.FromMinutes(10), TimeSpan.FromSeconds(30),
             RefreshAsync, preserveFullRefreshInterval: true);

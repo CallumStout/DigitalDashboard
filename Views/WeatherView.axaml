@@ -1,7 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:DigitalDashboard.ViewModels"
-             xmlns:views="using:DigitalDashboard.Views"
              xmlns:models="using:DigitalDashboard.Models"
              xmlns:icons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
              x:Class="DigitalDashboard.Views.WeatherView"
@@ -12,86 +11,101 @@
                 <TextBlock Text="Weather" Classes="sectionTitle"/>
                 <TextBlock Text="No weather location configured" Classes="muted" TextWrapping="Wrap"/>
             </StackPanel>
-            <ScrollViewer x:Name="WeatherScroller" Background="Transparent" IsScrollInertiaEnabled="True"
-                          IsVisible="{Binding !HasNoWeatherLocations}">
-                <ContentControl Content="{Binding SelectedWeatherLocation}" MinHeight="{Binding #WeatherScroller.Viewport.Height}"
-                                HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
-                    <ContentControl.ContentTemplate>
-                        <DataTemplate x:DataType="vm:WeatherLocationViewModel">
-                            <Grid RowDefinitions="Auto,Auto,*" RowSpacing="2">
-                                <Grid ColumnDefinitions="Auto,*,48" ColumnSpacing="9" MinHeight="58">
-                                    <TextBlock Text="{Binding Temperature, StringFormat='{}{0}°'}" FontSize="48"
-                                               FontWeight="SemiBold" LetterSpacing="-2" VerticalAlignment="Center"
-                                               AutomationProperties.Name="{Binding Temperature, StringFormat='{}{0} degrees Celsius'}"/>
-                                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
-                                        <TextBlock Text="{Binding Name}" Classes="sectionTitle" FontSize="18" TextTrimming="CharacterEllipsis"
-                                                   ToolTip.Tip="{Binding Name}"/>
-                                        <TextBlock Text="{Binding Description}" FontSize="16" Foreground="#D8E4F4" TextWrapping="Wrap"/>
-                                    </StackPanel>
-                                    <icons:MaterialIcon Grid.Column="2" Kind="{Binding Icon}" Foreground="#FFD49A"
-                                                        Width="46" Height="46" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                </Grid>
-                                <Border Grid.Row="1" BorderBrush="#4D6483" BorderThickness="0,1,0,1" Padding="0,4">
-                                    <Grid ColumnDefinitions="*,Auto,*">
-                                        <TextBlock Text="{Binding Humidity, StringFormat='Humidity {0}'}" FontSize="17" Classes="muted"/>
-                                        <TextBlock Grid.Column="1" Text="{Binding Uv, StringFormat='UV {0}'}" FontSize="17" Classes="muted" TextAlignment="Center"/>
-                                        <TextBlock Grid.Column="2" Text="{Binding Wind, StringFormat='Wind {0}'}" FontSize="17" Classes="muted" TextAlignment="Right"/>
-                                    </Grid>
-                                </Border>
-                                <ItemsControl Grid.Row="2" Margin="0,4,0,0" ItemsSource="{Binding Forecast}"
-                                              IsVisible="{Binding HasForecast}" AutomationProperties.Name="12-hour forecast">
-                                    <ItemsControl.ItemsPanel>
-                                        <ItemsPanelTemplate><UniformGrid Columns="4"/></ItemsPanelTemplate>
-                                    </ItemsControl.ItemsPanel>
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate x:DataType="models:WeatherForecast">
-                                            <Border Background="#66374D6C" BorderBrush="#425C7C" BorderThickness="1"
-                                                    CornerRadius="8" Margin="2,0" Padding="3,2" MinHeight="64"
-                                                    ToolTip.Tip="{Binding Description}">
-                                                <Grid RowDefinitions="*,Auto,*">
-                                                    <TextBlock Text="{Binding Time}" FontSize="14" Classes="muted"
-                                                               TextAlignment="Center" VerticalAlignment="Center"/>
-                                                    <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Center" Spacing="4">
-                                                        <icons:MaterialIcon Kind="{Binding Icon}" Width="22" Height="22"
-                                                                            VerticalAlignment="Center" Foreground="#FFD49A"/>
-                                                        <TextBlock Text="{Binding Temperature}" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                                                    </StackPanel>
-                                                    <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Center"
-                                                                VerticalAlignment="Center" Spacing="3"
-                                                                ToolTip.Tip="Chance of precipitation for the hour ending at this time">
-                                                        <icons:MaterialIcon Kind="WaterOutline" Width="14" Height="14" VerticalAlignment="Center"
-                                                                            Foreground="#A8D8FF"/>
-                                                        <TextBlock Text="{Binding PrecipitationChance}" FontSize="13" VerticalAlignment="Center"
-                                                                   Foreground="#BBDFFF"
-                                                                   AutomationProperties.Name="{Binding PrecipitationChance, StringFormat='Precipitation chance {0}'}"/>
-                                                    </StackPanel>
-                                                </Grid>
-                                            </Border>
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
+            <Grid ClipToBounds="True" IsVisible="{Binding !HasNoWeatherLocations}">
+                <Grid.Resources>
+                    <DataTemplate x:Key="LocationTemplate" x:DataType="vm:WeatherLocationViewModel">
+                        <Grid RowDefinitions="Auto,Auto,*" RowSpacing="2">
+                            <Grid ColumnDefinitions="Auto,*,48" ColumnSpacing="9" MinHeight="58">
+                                <TextBlock Text="{Binding Temperature, StringFormat='{}{0}°'}" FontSize="48"
+                                           FontWeight="SemiBold" LetterSpacing="-2" VerticalAlignment="Center"
+                                           AutomationProperties.Name="{Binding Temperature, StringFormat='{}{0} degrees Celsius'}"/>
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                                    <TextBlock Text="{Binding Name}" Classes="sectionTitle" FontSize="18" TextTrimming="CharacterEllipsis"
+                                               ToolTip.Tip="{Binding Name}"/>
+                                    <TextBlock Text="{Binding Description}" FontSize="16" Foreground="#D8E4F4" TextWrapping="Wrap"/>
+                                </StackPanel>
+                                <icons:MaterialIcon Grid.Column="2" Kind="{Binding Icon}" Foreground="#FFD49A"
+                                                    Width="46" Height="46" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                             </Grid>
-                        </DataTemplate>
-                    </ContentControl.ContentTemplate>
-                </ContentControl>
-            </ScrollViewer>
-            <Grid Grid.Row="1" ColumnDefinitions="48,*,48" Margin="0,3,0,0" HorizontalAlignment="Center"
-                  IsVisible="{Binding HasMultipleWeatherLocations}">
-                <Button Classes="weatherArrow" Command="{Binding PreviousWeatherLocationCommand}"
-                        AutomationProperties.Name="Previous weather location">
-                    <Border Classes="arrowFace">
-                        <icons:MaterialIcon Kind="ChevronLeft" Width="18" Height="18"/>
-                    </Border>
-                </Button>
-                <TextBlock Grid.Column="1" Text="{Binding WeatherLocationPosition}" Classes="muted" FontSize="13"
-                           Margin="14,0" VerticalAlignment="Center" TextAlignment="Center"/>
-                <Button Grid.Column="2" Classes="weatherArrow" Command="{Binding NextWeatherLocationCommand}"
-                        AutomationProperties.Name="Next weather location">
-                    <Border Classes="arrowFace">
-                        <icons:MaterialIcon Kind="ChevronRight" Width="18" Height="18"/>
-                    </Border>
-                </Button>
+                            <Border Grid.Row="1" BorderBrush="#4D6483" BorderThickness="0,1,0,1" Padding="0,4">
+                                <Grid ColumnDefinitions="*,Auto,*">
+                                    <TextBlock Text="{Binding Humidity, StringFormat='Humidity {0}'}" FontSize="17" Classes="muted"/>
+                                    <TextBlock Grid.Column="1" Text="{Binding Uv, StringFormat='UV {0}'}" FontSize="17" Classes="muted" TextAlignment="Center"/>
+                                    <TextBlock Grid.Column="2" Text="{Binding Wind, StringFormat='Wind {0}'}" FontSize="17" Classes="muted" TextAlignment="Right"/>
+                                </Grid>
+                            </Border>
+                            <ItemsControl Grid.Row="2" Margin="0,4,0,0" ItemsSource="{Binding Forecast}"
+                                          IsVisible="{Binding HasForecast}" AutomationProperties.Name="12-hour forecast">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate><UniformGrid Columns="4"/></ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="models:WeatherForecast">
+                                        <Border Background="#66374D6C" BorderBrush="#425C7C" BorderThickness="1"
+                                                CornerRadius="8" Margin="2,0" Padding="3,2" MinHeight="64"
+                                                ToolTip.Tip="{Binding Description}">
+                                            <Grid RowDefinitions="*,Auto,*">
+                                                <TextBlock Text="{Binding Time}" FontSize="14" Classes="muted"
+                                                           TextAlignment="Center" VerticalAlignment="Center"/>
+                                                <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Center" Spacing="4">
+                                                    <icons:MaterialIcon Kind="{Binding Icon}" Width="22" Height="22"
+                                                                        VerticalAlignment="Center" Foreground="#FFD49A"/>
+                                                    <TextBlock Text="{Binding Temperature}" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                                </StackPanel>
+                                                <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Center"
+                                                            VerticalAlignment="Center" Spacing="3"
+                                                            ToolTip.Tip="Chance of precipitation for the hour ending at this time">
+                                                    <icons:MaterialIcon Kind="WaterOutline" Width="14" Height="14" VerticalAlignment="Center"
+                                                                        Foreground="#A8D8FF"/>
+                                                    <TextBlock Text="{Binding PrecipitationChance}" FontSize="13" VerticalAlignment="Center"
+                                                               Foreground="#BBDFFF"
+                                                               AutomationProperties.Name="{Binding PrecipitationChance, StringFormat='Precipitation chance {0}'}"/>
+                                                </StackPanel>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </Grid>
+                    </DataTemplate>
+                </Grid.Resources>
+                <ScrollViewer x:Name="WeatherScroller" Background="Transparent" IsScrollInertiaEnabled="True">
+                    <ContentControl Content="{Binding SelectedWeatherLocation}" ContentTemplate="{StaticResource LocationTemplate}"
+                                    MinHeight="{Binding #WeatherScroller.Viewport.Height}"
+                                    HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
+                </ScrollViewer>
+                <ScrollViewer x:Name="PreviewScroller" IsVisible="False" IsHitTestVisible="False">
+                    <ContentControl x:Name="PreviewLocation" ContentTemplate="{StaticResource LocationTemplate}"
+                                    MinHeight="{Binding #PreviewScroller.Viewport.Height}"
+                                    HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
+                </ScrollViewer>
             </Grid>
+            <ItemsControl x:Name="LocationDots" Grid.Row="1" ItemsSource="{Binding WeatherLocations}"
+                          IsVisible="{Binding HasMultipleWeatherLocations}" HorizontalAlignment="Center"
+                          Margin="0,6,0,1" AutomationProperties.Name="{Binding WeatherLocationPosition}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <StackPanel Orientation="Horizontal" Spacing="4"/>
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.Styles>
+                    <Style Selector="Ellipse">
+                        <Setter Property="Fill" Value="#8296B2"/>
+                        <Setter Property="Margin" Value="1"/>
+                    </Style>
+                    <Style Selector="Ellipse.active">
+                        <Setter Property="Fill" Value="#FFD49A"/>
+                        <Setter Property="Margin" Value="0"/>
+                    </Style>
+                </ItemsControl.Styles>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:WeatherLocationViewModel">
+                        <Grid Width="9" Height="9">
+                            <Ellipse Classes.active="{Binding IsSelected}"/>
+                        </Grid>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
         </Grid>
     </Border>
 </UserControl>
